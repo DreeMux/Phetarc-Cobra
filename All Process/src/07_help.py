@@ -68,36 +68,36 @@ def get_help(args):
             al = f"   (alias: {', '.join(ALIASES[n])})" if ALIASES[n] else ""
             out(f"  {n.ljust(w)}{describe(n)}{al}")
         out()
-    out("JARVIS PHRASES (say them after 'jarvis', or just type them)", YELLOW)
+    out("PHETARC PHRASES (say them after 'cobra', or just type them)", YELLOW)
     for a, b in (
-        ("jarvis open <game>", "START the installed game, e.g. jarvis open deltarune  (chapter: jarvis open deltarune chapter 2)"),
-        ("open <game>", "without 'jarvis' it only shows the game's data.win read-only, it never starts the game"),
+        ("cobra open <game>", "START the installed game, e.g. cobra open deltarune  (chapter: cobra open deltarune chapter 2)"),
+        ("open <game>", "without 'cobra' it only shows the game's data.win read-only, it never starts the game"),
         ("open data.win / open the 2nd one", "open a file or an item of the last list, read-only (also: read <file>, select <file>, go up)"),
         ("find my games", "locate the data.win of your games   (also: scan this PC for corrupt files, status, examples)"),
-        ("implement jarvis", "update myself: 9 safety checks, backup, automatic rollback  (-Dry = checks only)"),
-        ("implement jarvis <file.py>", "install that file;  <https://...> -Sha256 <hash>  downloads it first (hash required)"),
-        ("maintenance", "maintenance mode: health check, then tests EVERY command (also: jarvis go in maintenance)"),
+        ("implement cobra", "update myself: 9 safety checks, backup, automatic rollback  (-Dry = checks only)"),
+        ("implement cobra <file.py>", "install that file;  <https://...> -Sha256 <hash>  downloads it first (hash required)"),
+        ("maintenance", "maintenance mode: health check, then tests EVERY command (also: cobra go in maintenance)"),
         ("launch <file> [args]", "start a local script or program: no shell, no administrator rights  (help launch)"),
-        ("voice on / voice off", "JARVIS reads his lines aloud (needs pip install pyttsx3); silent until you ask"),
+        ("voice on / voice off", "PHETARC reads his lines aloud (needs pip install pyttsx3); silent until you ask"),
     ):
         out(f"  {a.ljust(34)}{b}")
     out()
-    jarvis_say('You can also just tell me what you need, sir: "find my games", "scan this PC", "select <file>", '
-               '"jarvis open <game>", "implement jarvis".')
+    phetarc_say('You can also just tell me what you need, sir: "find my games", "scan this PC", "select <file>", '
+               '"cobra open <game>", "implement cobra".')
     out()
 
 
-# ======================= JARVIS (assistant layer) =======================
+# ======================= PHETARC (assistant layer) =======================
 ACKS = ["Right away, sir.", "Certainly, sir.", "On it, sir.", "As you wish, sir."]
 
 
-def jarvis_say(msg):
-    out("JARVIS: " + msg, CYAN)
-    jv_voice_say(msg)                  # does nothing unless you said 'voice on'
+def phetarc_say(msg):
+    out("COBRA: " + msg, CYAN)
+    pt_voice_say(msg)                  # does nothing unless you said 'voice on'
 
 
 def ack(extra=""):
-    jarvis_say(random.choice(ACKS) + (" " + extra if extra else ""))
+    phetarc_say(random.choice(ACKS) + (" " + extra if extra else ""))
 
 
 def part_of_day():
@@ -105,7 +105,7 @@ def part_of_day():
     return "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"
 
 
-def jarvis_status(intro="Systems nominal, sir"):
+def phetarc_status(intro="Systems nominal, sir"):
     parts = []
     try:
         b = battery_info()
@@ -116,20 +116,20 @@ def jarvis_status(intro="Systems nominal, sir"):
             parts.append(f"memory at {m[0] * 100 // m[1]}% of {human(m[1])}")
     except Exception:
         pass
-    jarvis_say(f"{intro}: " + (", ".join(parts) if parts else "all quiet") + ".")
+    phetarc_say(f"{intro}: " + (", ".join(parts) if parts else "all quiet") + ".")
 
 
-def jarvis_greeting():
-    jarvis_say(f"JARVIS online. {part_of_day()}, sir.")
-    jarvis_say("Hunter, game locator, file inspector and resource monitor are standing by. "
+def phetarc_greeting():
+    phetarc_say(f"PHETARC online. {part_of_day()}, sir.")
+    phetarc_say("Hunter, game locator, file inspector and resource monitor are standing by. "
                "Everything I do is read-only, except what you ask for: updating myself, starting a game or a program, or saving a report.")
-    jarvis_status("Current status")
-    sl = jv_upd_secline()
+    phetarc_status("Current status")
+    sl = pt_upd_secline()
     if sl:
-        out(sl[0], JV_SEC_G if sl[1] else RED)
-    jarvis_say('Type "help" for commands, or just tell me what you need: '
+        out(sl[0], PT_SEC_G if sl[1] else RED)
+    phetarc_say('Type "help" for commands, or just tell me what you need: '
                '"find my games", "scan this PC for corrupt files".')
-    jv_upd_show_report()
+    pt_upd_show_report()
     out()
 
 

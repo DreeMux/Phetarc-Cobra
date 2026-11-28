@@ -1,46 +1,46 @@
-# ---------------- CLAUDE CODE BRIDGE (version 3.2.0) ----------------
-# When a request is not one of Jarvis' own commands, it is handed to the Claude Code CLI in the background
-# (hidden window, no separate terminal) and the answer is pasted here under the name JARVIS.
+# ---------------- CLAUDE CODE BRIDGE ----------------
+# When a request is not one of Phetarc' own commands, it is handed to the Claude Code CLI in the background
+# (hidden window, no separate terminal) and the answer is pasted here under the name PHETARC.
 #
 # Rules of this bridge:
 #   * only the installed 'claude' command is used: no other model, no other provider, no API key of its own;
 #   * the model is whatever Claude Code is configured to use (the same model you run Claude Code with).
-#     Set JARVIS_CLAUDE_MODEL to pin a different one, e.g.  set JARVIS_CLAUDE_MODEL=sonnet
+#     Set PHETARC_CLAUDE_MODEL to pin a different one, e.g.  set PHETARC_CLAUDE_MODEL=sonnet
 #   * tools are disabled (--tools ""): the answer is text only, so nothing on disk is read, changed or run;
 #   * 'implement' and 'hack' never pass through here: they keep their own functions;
-#   * Jarvis' own self-tests never start Claude Code (maintenance, hack yourself, update start test).
+#   * Phetarc' own self-tests never start Claude Code (maintenance, hack yourself, update start test).
 #
 # Commands:   claude <question> | claude status | claude on | claude off | claude model <name> | claude /login
-# Plain 'jarvis <question>' that Jarvis cannot answer locally does the same automatically.
+# Plain 'cobra <question>' that Phetarc cannot answer locally does the same automatically.
 
 import shlex
 
-JV_CLAUDE = {
+PT_CLAUDE = {
     "auto": True,
-    "bin": (os.environ.get("JARVIS_CLAUDE_BIN") or "claude").strip(),
-    "extra": (os.environ.get("JARVIS_CLAUDE_ARGS") or "").strip(),
-    "model": (os.environ.get("JARVIS_CLAUDE_MODEL") or "").strip(),
+    "bin": (os.environ.get("PHETARC_CLAUDE_BIN") or "claude").strip(),
+    "extra": (os.environ.get("PHETARC_CLAUDE_ARGS") or "").strip(),
+    "model": (os.environ.get("PHETARC_CLAUDE_MODEL") or "").strip(),
     "timeout": 180,
 }
 try:
-    JV_CLAUDE["timeout"] = max(30, min(1800, int(os.environ.get("JARVIS_CLAUDE_TIMEOUT", "180"))))
+    PT_CLAUDE["timeout"] = max(30, min(1800, int(os.environ.get("PHETARC_CLAUDE_TIMEOUT", "180"))))
 except (TypeError, ValueError):
     pass
 
-JV_CLAUDE_STYLE = ("You are JARVIS, the user's local assistant. Answer the request directly in plain text, "
+PT_CLAUDE_STYLE = ("You are PHETARC, the user's local assistant. Answer the request directly in plain text, "
                    "in the language of the request. Do not use a fixed template and do not mention Claude Code.")
 
 
-def jv_claude_test_mode():
-    """True while Jarvis is testing itself: never start an external model during a self-test."""
-    if CONTESTO.get("jv_nolog") or CONTESTO.get("jv_launch_dry"):
+def pt_claude_test_mode():
+    """True while Phetarc is testing itself: never start an external model during a self-test."""
+    if CONTESTO.get("pt_nolog") or CONTESTO.get("pt_launch_dry"):
         return True
-    return type(sys.stdout).__name__ == "JvSink"
+    return type(sys.stdout).__name__ == "PtSink"
 
 
-def jv_claude_exe():
-    """The Claude Code command, or None. Only what is on PATH (or JARVIS_CLAUDE_BIN)."""
-    b = JV_CLAUDE["bin"]
+def pt_claude_exe():
+    """The Claude Code command, or None. Only what is on PATH (or PHETARC_CLAUDE_BIN)."""
+    b = PT_CLAUDE["bin"]
     if not b:
         return None
     if os.path.dirname(b):
@@ -48,26 +48,26 @@ def jv_claude_exe():
     return shutil.which(b) or shutil.which(b + ".exe") or shutil.which(b + ".cmd") or shutil.which(b + ".bat")
 
 
-def jv_claude_available():
+def pt_claude_available():
     """True when the bridge can actually be used right now (no process is started)."""
-    return bool(JV_CLAUDE["auto"] and not jv_claude_test_mode() and jv_claude_exe())
+    return bool(PT_CLAUDE["auto"] and not pt_claude_test_mode() and pt_claude_exe())
 
 
-def jv_claude_base_argv(exe):
+def pt_claude_base_argv(exe):
     """The command line shared by every attempt: extra user flags first, then the model and the safe switches."""
     argv = [exe]
-    if JV_CLAUDE["extra"]:
+    if PT_CLAUDE["extra"]:
         try:
-            argv += shlex.split(JV_CLAUDE["extra"])
+            argv += shlex.split(PT_CLAUDE["extra"])
         except ValueError:
-            argv += JV_CLAUDE["extra"].split()
-    if JV_CLAUDE["model"]:
-        argv += ["--model", JV_CLAUDE["model"]]
-    argv += ["--append-system-prompt", JV_CLAUDE_STYLE, "--tools", "", "--no-session-persistence"]
+            argv += PT_CLAUDE["extra"].split()
+    if PT_CLAUDE["model"]:
+        argv += ["--model", PT_CLAUDE["model"]]
+    argv += ["--append-system-prompt", PT_CLAUDE_STYLE, "--tools", "", "--no-session-persistence"]
     return argv
 
 
-def jv_claude_clean(text):
+def pt_claude_clean(text):
     """Paste the answer as it came, minus terminal control codes and with a sane upper bound."""
     s = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", str(text))
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", s)
@@ -75,7 +75,7 @@ def jv_claude_clean(text):
     return s[:40000]
 
 
-def jv_claude_stream_text(so):
+def pt_claude_stream_text(so):
     """Read the JSON stream of 'claude --output-format stream-json' and return (text, tool names)."""
     deltas, blocks, tools, result = [], [], [], ""
     for line in so.splitlines():
@@ -116,18 +116,18 @@ def jv_claude_stream_text(so):
     text = "".join(deltas) if deltas else "".join(blocks)
     if not text.strip() and result:
         text = result
-    return jv_claude_clean(text), tools
+    return pt_claude_clean(text), tools
 
 
-def jv_claude_run(question):
+def pt_claude_run(question):
     """Run Claude Code once, hidden, and return (answer, reason_if_any). No other model is ever used."""
-    exe = jv_claude_exe()
+    exe = pt_claude_exe()
     if not exe:
         return "", "the 'claude' command was not found on PATH"
     prompt = str(question).strip()
     if not prompt:
         return "", "the question is empty"
-    base = jv_claude_base_argv(exe)
+    base = pt_claude_base_argv(exe)
     attempts = (
         ["--output-format", "stream-json", "--verbose", "--include-partial-messages", "-p", prompt],
         ["--output-format", "text", "-p", prompt],
@@ -143,19 +143,19 @@ def jv_claude_run(question):
         except OSError as e:
             return "", str(getattr(e, "strerror", "") or e)
         try:
-            so, se = proc.communicate(timeout=JV_CLAUDE["timeout"])
+            so, se = proc.communicate(timeout=PT_CLAUDE["timeout"])
         except subprocess.TimeoutExpired:
             try:
                 proc.kill()
                 proc.communicate(timeout=5)
             except (OSError, subprocess.TimeoutExpired):
                 pass
-            return "", f"Claude Code did not answer within {JV_CLAUDE['timeout']} seconds"
+            return "", f"Claude Code did not answer within {PT_CLAUDE['timeout']} seconds"
         if proc.returncode == 0:
             if n == 0:
-                text, tools = jv_claude_stream_text(so)
+                text, tools = pt_claude_stream_text(so)
             else:
-                text, tools = jv_claude_clean(so), []
+                text, tools = pt_claude_clean(so), []
             if text:
                 return text, ""
             why = "Claude Code returned an empty answer"
@@ -165,63 +165,63 @@ def jv_claude_run(question):
     return "", why
 
 
-def jv_claude_ask(question):
-    """Hand one request to Claude Code and paste the answer as JARVIS. Returns False only when it did not run."""
-    if jv_claude_test_mode():
+def pt_claude_ask(question):
+    """Hand one request to Claude Code and paste the answer as PHETARC. Returns False only when it did not run."""
+    if pt_claude_test_mode():
         return False
-    if not JV_CLAUDE["auto"]:
-        jarvis_say("The Claude Code bridge is off, sir. Say 'claude on' to turn it back on.")
+    if not PT_CLAUDE["auto"]:
+        phetarc_say("The Claude Code bridge is off, sir. Say 'claude on' to turn it back on.")
         out()
         return False
-    exe = jv_claude_exe()
+    exe = pt_claude_exe()
     if not exe:
-        jarvis_say("I can't reach Claude Code, sir: the 'claude' command is not on PATH.")
+        phetarc_say("I can't reach Claude Code, sir: the 'claude' command is not on PATH.")
         out()
         return True
     out("  consulting Claude Code (background)...", GRAY)
-    answer, why = jv_claude_run(question)
+    answer, why = pt_claude_run(question)
     if not answer:
-        jarvis_say(f"Claude Code did not answer, sir: {safe(str(why))}.")
+        phetarc_say(f"Claude Code did not answer, sir: {safe(str(why))}.")
         out()
         return True
-    jarvis_say(answer)
+    phetarc_say(answer)
     out()
     return True
 
 
-def jv_claude_fallback(text):
+def pt_claude_fallback(text):
     """Unknown request: send it to Claude Code. False means 'use the old local reply instead'."""
-    if not JV_CLAUDE["auto"] or jv_claude_test_mode():
+    if not PT_CLAUDE["auto"] or pt_claude_test_mode():
         return False
-    q = re.sub(JV_NAMED_RE, " ", str(text), flags=re.I)
+    q = re.sub(PT_NAMED_RE, " ", str(text), flags=re.I)
     q = re.sub(r"^\s*(?:(?:hey|ok|okay|hi|hello|ciao|ehi|ehy)[,\s]+)?", "", q, flags=re.I).strip(" ,;:")
     if not q:
         return False
-    return jv_claude_ask(q)
+    return pt_claude_ask(q)
 
 
-def jv_claude_status():
-    exe = jv_claude_exe()
-    out(f"Claude Code bridge: {'ON' if JV_CLAUDE['auto'] else 'OFF'}", CYAN)
+def pt_claude_status():
+    exe = pt_claude_exe()
+    out(f"Claude Code bridge: {'ON' if PT_CLAUDE['auto'] else 'OFF'}", CYAN)
     out(f"  command : {safe(exe) if exe else 'not found on PATH'}", GRAY)
-    out(f"  model   : {safe(JV_CLAUDE['model']) if JV_CLAUDE['model'] else 'Claude Code default (this model)'}", GRAY)
+    out(f"  model   : {safe(PT_CLAUDE['model']) if PT_CLAUDE['model'] else 'Claude Code default (this model)'}", GRAY)
     out("  tools   : disabled (text answers only; nothing is read, changed or run)", GRAY)
-    out("  routing : unknown requests go to Claude Code and are answered as JARVIS", GRAY)
+    out("  routing : unknown requests go to Claude Code and are answered as PHETARC", GRAY)
     out("  usage   : claude <question>  |  claude on  |  claude off  |  claude status  |  claude model <name>  |  claude /login", GRAY)
     out()
 
 
-def jv_claude_login():
+def pt_claude_login():
     """'claude /login': opens Claude Code's own login here, in this window (it needs a real, visible terminal:
-    it opens the browser and may ask for a code). When you leave it (/exit or Ctrl+C) you are back in Jarvis."""
-    if jv_claude_test_mode():
+    it opens the browser and may ask for a code). When you leave it (/exit or Ctrl+C) you are back in Phetarc."""
+    if pt_claude_test_mode():
         return
-    exe = jv_claude_exe()
+    exe = pt_claude_exe()
     if not exe:
-        jarvis_say("I can't reach Claude Code, sir: the 'claude' command is not on PATH.")
+        phetarc_say("I can't reach Claude Code, sir: the 'claude' command is not on PATH.")
         out()
         return
-    jarvis_say("Opening the Claude Code login, sir. Follow the steps in the browser; when it says you are logged in, "
+    phetarc_say("Opening the Claude Code login, sir. Follow the steps in the browser; when it says you are logged in, "
                "leave it with /exit (or Ctrl+C) and you are back with me.")
     out()
     sys.stdout.write("\x1b[0m")
@@ -230,7 +230,7 @@ def jv_claude_login():
         proc = subprocess.Popen([exe, "/login"])         # same window, same keyboard: it needs a real terminal
     except OSError as e:
         sys.stdout.write(TEXT)
-        jarvis_say(f"I could not start Claude Code, sir: {safe(str(getattr(e, 'strerror', '') or e))}.")
+        phetarc_say(f"I could not start Claude Code, sir: {safe(str(getattr(e, 'strerror', '') or e))}.")
         out()
         return
     code = None
@@ -243,51 +243,51 @@ def jv_claude_login():
     sys.stdout.flush()
     out()
     if code:
-        jarvis_say(f"Claude Code closed with code {code}, sir. If the login did not finish, say 'claude /login' to try again.")
+        phetarc_say(f"Claude Code closed with code {code}, sir. If the login did not finish, say 'claude /login' to try again.")
     else:
-        jarvis_say("Back with you, sir. Say 'claude status' or just ask me something to try the bridge.")
+        phetarc_say("Back with you, sir. Say 'claude status' or just ask me something to try the bridge.")
     out()
 
 
-def jv_claude_set(auto):
-    JV_CLAUDE["auto"] = bool(auto)
-    jv_claude_status()
+def pt_claude_set(auto):
+    PT_CLAUDE["auto"] = bool(auto)
+    pt_claude_status()
 
 
-@cmdlet("Claude", "Ask-Claude", group="Assistant", usage="""claude <question>         ask Claude Code directly; the answer is pasted here as JARVIS
+@cmdlet("Claude", "Ask-Claude", group="Assistant", usage="""claude <question>         ask Claude Code directly; the answer is pasted here as PHETARC
 claude status             is the bridge on, which command and model it uses
 claude on | off           auto-answer unknown questions through Claude Code (default: on)
-claude model <name>       use a specific model for this session (set JARVIS_CLAUDE_MODEL to keep it)
+claude model <name>       use a specific model for this session (set PHETARC_CLAUDE_MODEL to keep it)
 claude /login             log in to Claude Code (opens its login here; leave it with /exit to come back)
 Only the installed Claude Code CLI is used: no other model or provider, and tools are disabled.
-'jarvis <question>' does the same automatically when the local rules cannot answer.
+'cobra <question>' does the same automatically when the local rules cannot answer.
 'implement' and 'hack' never go through the bridge.""")
-def jv_claude_cmd(args):
+def pt_claude_cmd(args):
     flags, pos = parse(args)
     word = (pos[0].lower() if pos else next(iter(sorted(flags)), "").lstrip("-").lower())
     if not args or word in ("", "status", "stato"):
-        jv_claude_status()
+        pt_claude_status()
         return
     if word in ("on", "enable", "enabled", "attiva", "start"):
-        jv_claude_set(True)
+        pt_claude_set(True)
         return
     if word in ("off", "disable", "disabled", "disattiva", "stop"):
-        jv_claude_set(False)
+        pt_claude_set(False)
         return
     if word in ("/login", "login", "accedi"):
-        jv_claude_login()
+        pt_claude_login()
         return
     if word in ("model", "modello"):
         name = pos[1].strip() if len(pos) > 1 else ""
         if name:
-            JV_CLAUDE["model"] = name
-            jarvis_say(f"Claude Code will use the model '{safe(name)}' for this session, sir.")
+            PT_CLAUDE["model"] = name
+            phetarc_say(f"Claude Code will use the model '{safe(name)}' for this session, sir.")
         else:
-            jarvis_say("Which model, sir? Example:  claude model sonnet")
+            phetarc_say("Which model, sir? Example:  claude model sonnet")
         out()
         return
     question = " ".join(pos).strip()
     if not question:
-        jv_claude_status()
+        pt_claude_status()
         return
-    jv_claude_ask(question)
+    pt_claude_ask(question)

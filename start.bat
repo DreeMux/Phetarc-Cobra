@@ -1,11 +1,11 @@
 @echo off
-rem ===== Jarvis - doppio click per aprire =====
+rem ===== Phetarc - doppio click per aprire =====
 rem Autore: DreeMux
 setlocal
 cd /d "%~dp0All Process"
 chcp 65001 >nul
 set PYTHONUTF8=1
-title Jarvis
+title Phetarc
 
 rem --- trova Python 3 (prima il launcher "py", poi "python")
 set "PY="

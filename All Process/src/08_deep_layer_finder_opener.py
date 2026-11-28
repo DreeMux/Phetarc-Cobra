@@ -1,16 +1,16 @@
-# ---------- JARVIS deep layer: specific questions + opening files (everything READ-ONLY) ----------
-JV_PRON = {"it", "this", "that", "this file", "that file", "the file", "file", "selected", "selected file",
+# ---------- PHETARC deep layer: specific questions + opening files (everything READ-ONLY) ----------
+PT_PRON = {"it", "this", "that", "this file", "that file", "the file", "file", "selected", "selected file",
            "the selected file", "the same", "same file", "it again", "questo", "questo file", "quel file",
            "quello", "il file", "esso", "lo", "quel", "selezionato", "il file selezionato"}
-JV_HERE = {"folder", "this folder", "the folder", "directory", "this directory", "here", "cartella",
+PT_HERE = {"folder", "this folder", "the folder", "directory", "this directory", "here", "cartella",
            "questa cartella", "qui", "current folder", "cartella corrente"}
-JV_ORD = {"first": 1, "1st": 1, "primo": 1, "prima": 1, "second": 2, "2nd": 2, "secondo": 2, "seconda": 2,
+PT_ORD = {"first": 1, "1st": 1, "primo": 1, "prima": 1, "second": 2, "2nd": 2, "secondo": 2, "seconda": 2,
           "third": 3, "3rd": 3, "terzo": 3, "terza": 3, "fourth": 4, "4th": 4, "quarto": 4, "quarta": 4,
           "fifth": 5, "5th": 5, "quinto": 5, "quinta": 5, "last": -1, "ultimo": -1, "ultima": -1}
-JV_EXTWORDS = ("png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf", "txt", "csv", "json", "zip", "rar", "7z", "exe",
+PT_EXTWORDS = ("png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf", "txt", "csv", "json", "zip", "rar", "7z", "exe",
                "dll", "mp3", "mp4", "mkv", "avi", "mov", "wav", "docx", "xlsx", "pptx", "html", "xml", "sqlite",
                "msi", "bat")
-JV_CATS = [
+PT_CATS = [
     (("image", "images", "picture", "pictures", "photo", "photos", "immagine", "immagini", "foto"),
      ("png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "ico", "svg")),
     (("document", "documents", "documento", "documenti"), ("doc", "docx", "odt", "rtf", "pdf", "txt", "md")),
@@ -42,7 +42,7 @@ INTEGRITY_TEST = {".zip": "every entry's CRC", ".png": "every chunk's CRC", ".jp
                   ".sqlite": "SQLite's integrity check", ".sqlite3": "SQLite's integrity check"}
 
 
-def jv_ago(ts):
+def pt_ago(ts):
     d = max(0, time.time() - ts)
     for sec, nm in ((31536000, "year"), (2592000, "month"), (86400, "day"), (3600, "hour"), (60, "minute")):
         if d >= sec:
@@ -51,18 +51,18 @@ def jv_ago(ts):
     return "just now"
 
 
-def jv_rel(p, base):
+def pt_rel(p, base):
     try:
         return safe(os.path.relpath(p, base))
     except ValueError:
         return safe(p)
 
 
-def jv_fmt(x):
+def pt_fmt(x):
     return f"{x:,.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}"
 
 
-def jv_listing(folder="."):
+def pt_listing(folder="."):
     """The visible entries of a folder in the same order as Get-ChildItem (folders first)."""
     try:
         voci = [(n, os.path.join(folder, n)) for n in os.listdir(folder)]
@@ -74,10 +74,10 @@ def jv_listing(folder="."):
     return [os.path.abspath(p) for _, p in dirs + files]
 
 
-def jv_games(depth=6):
+def pt_games(depth=6):
     """The data.win files of the known game folders, in the same order undersopic.key lists them."""
     seen, res = set(), []
-    for p in find_named(game_locations() + jv_launch_extra_dirs(), GM_FILE, depth):
+    for p in find_named(game_locations() + pt_launch_extra_dirs(), GM_FILE, depth):
         key = os.path.normcase(os.path.realpath(p))
         if key not in seen:
             seen.add(key)
@@ -85,19 +85,19 @@ def jv_games(depth=6):
     return res
 
 
-def jv_color_prompt(color, text):
+def pt_color_prompt(color, text):
     return f"\x01{color}\x02{text}\x01{TEXT}\x02" if HAS_READLINE else color + text + TEXT
 
 
 # ---------------- finding the file / folder a sentence is about ----------------
-def jv_resolve(cand, strict=False, games=False):
+def pt_resolve(cand, strict=False, games=False):
     """Turn a phrase ('data.win', 'the second one', 'undertale', 'biggest file') into a path.
     Returns (status, payload): ok/path, many/[paths], range/count, pron/None, none/None."""
     c0 = re.sub(r"[\s.,;:!?]+$", "", cand.strip().strip("\"'`“”‘’").strip())
     low0 = c0.lower()
-    if low0 in JV_PRON:
+    if low0 in PT_PRON:
         return "pron", None
-    if low0 in JV_HERE:
+    if low0 in PT_HERE:
         return "ok", os.getcwd()
     if c0:
         for v in (c0, os.path.expanduser(c0)):
@@ -108,9 +108,9 @@ def jv_resolve(cand, strict=False, games=False):
     c = re.sub(r"^(?:called|named|chiamato|chiamata)\s+", "", c, flags=re.I)
     c = c.strip().strip("\"'`").strip()
     low = c.lower()
-    if not low or low in JV_PRON:
+    if not low or low in PT_PRON:
         return "pron", None
-    if low in JV_HERE:
+    if low in PT_HERE:
         return "ok", os.getcwd()
     if os.path.exists(c):
         return "ok", os.path.abspath(c)
@@ -126,9 +126,9 @@ def jv_resolve(cand, strict=False, games=False):
                          r"quarta|quinto|quinta|ultimo|ultima|1st|2nd|3rd|4th|5th)"
                          r"(?:\s+(?:one|file|game|result|item|gioco|risultato|folder|cartella))?", low)
         if m:
-            idx = JV_ORD[m.group(1)]
+            idx = PT_ORD[m.group(1)]
     if idx is not None:
-        pool = jv_games() if games_word else (CONTESTO.get("jlist") or jv_listing())
+        pool = pt_games() if games_word else (CONTESTO.get("jlist") or pt_listing())
         pool = [p for p in pool if os.path.exists(p)]
         if not pool:
             return "none", None
@@ -140,7 +140,7 @@ def jv_resolve(cand, strict=False, games=False):
                      r"più grande|piu grande|più pesante|piu pesante|più piccolo|piu piccolo|più recente|piu recente|"
                      r"più vecchio|piu vecchio)(?:\s+(?:file|one|here|in (?:this )?folder|qui))*", low)
     if m:
-        files = [p for p in jv_listing() if os.path.isfile(p)]
+        files = [p for p in pt_listing() if os.path.isfile(p)]
         if not files:
             return "none", None
         w = m.group(1)
@@ -189,13 +189,13 @@ def jv_resolve(cand, strict=False, games=False):
             break
     if games and len(low) >= 3:
         hits = []
-        for p in jv_games():
+        for p in pt_games():
             try:
                 nm = (gm_read_info(p)["name"] or "").lower()
             except OSError:
                 nm = ""
             folder = os.path.basename(os.path.dirname(os.path.abspath(p))).lower()
-            if re.fullmatch(JV_LAUNCH_CHAPTER, folder):
+            if re.fullmatch(PT_LAUNCH_CHAPTER, folder):
                 folder = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(p)))).lower() + " " + folder
             if low in folder or (nm and low in nm):
                 hits.append(p)
@@ -206,7 +206,7 @@ def jv_resolve(cand, strict=False, games=False):
     return "none", None
 
 
-def jv_find_target(orig, t):
+def pt_find_target(orig, t):
     """(path, True) when the sentence names an existing file/folder; (None, False) otherwise."""
     for m in re.finditer(r'"([^"]+)"|`([^`]+)`|“([^”]+)”|(?<!\w)\'([^\']+)\'(?!\w)', orig):
         s = next(g for g in m.groups() if g)
@@ -227,16 +227,16 @@ def jv_find_target(orig, t):
         nl = n.lower()
         if len(nl) >= 3 and (" " in nl or "." in nl) and re.search(r"(?<![\w.-])" + re.escape(nl) + r"(?![\w-])", t):
             return os.path.abspath(n), True
-    for tok in jv_filename_tokens(orig):                    # a name that lives a few folders down
-        st, pay = jv_resolve(tok, strict=True)
+    for tok in pt_filename_tokens(orig):                    # a name that lives a few folders down
+        st, pay = pt_resolve(tok, strict=True)
         if st == "ok":
             return pay, True
     return None, False
 
 
-def jv_filename_tokens(orig):
+def pt_filename_tokens(orig):
     """Words that look like file names (name.ext with a known extension)."""
-    known = {e.lstrip(".") for e in TEXT_EXT} | {e.lstrip(".") for e in OFFICE} | set(JV_EXTWORDS) | \
+    known = {e.lstrip(".") for e in TEXT_EXT} | {e.lstrip(".") for e in OFFICE} | set(PT_EXTWORDS) | \
         {"win", "db", "sqlite3", "gz", "dat", "bin", "iso", "tar", "7z", "ini", "log", "dll", "sys"}
     res = []
     for tok in orig.split():
@@ -247,8 +247,8 @@ def jv_filename_tokens(orig):
     return res
 
 
-def jv_target(orig, t, sel):
-    p, explicit = jv_find_target(orig, t)
+def pt_target(orig, t, sel):
+    p, explicit = pt_find_target(orig, t)
     if p:
         CONTESTO["jlast"] = {"path": p, "sel": sel}
         return p, True
@@ -260,7 +260,7 @@ def jv_target(orig, t, sel):
     return None, False
 
 
-def jv_hint(kind):
+def pt_hint(kind):
     if kind == "GameMaker data file":
         ex = '"what game is this", "how many sprites", "list the chunks", "search for <text>"'
     elif kind.startswith("Text file"):
@@ -277,22 +277,22 @@ def jv_hint(kind):
         ex = '"how many pages", "is it corrupt", "sha256"'
     else:
         ex = '"how big is it", "when was it modified", "is it corrupt", "sha256", "show me the hex"'
-    jarvis_say("It's selected, sir. You can ask me, for instance: " + ex + ".")
+    phetarc_say("It's selected, sir. You can ask me, for instance: " + ex + ".")
 
 
 # ---------------- opening / selecting / reading ----------------
-def jv_open_view(path, select_only=False):
+def pt_open_view(path, select_only=False):
     full = os.path.abspath(path)
     if os.path.isdir(full):
         try:
             os.chdir(full)
         except OSError as e:
-            jarvis_say(f"I can't enter '{safe(full)}', sir ({e.strerror}).")
+            phetarc_say(f"I can't enter '{safe(full)}', sir ({e.strerror}).")
             return
         CONTESTO["file"] = None
         ack(f"Entering {safe(os.path.basename(full) or full)}.")
         esegui("Get-ChildItem")
-        CONTESTO["jlist"] = jv_listing()
+        CONTESTO["jlist"] = pt_listing()
         return
     try:
         os.chdir(os.path.dirname(full))
@@ -303,20 +303,20 @@ def jv_open_view(path, select_only=False):
     kind, name = detect_kind(full), safe(os.path.basename(full))
     if select_only:
         try:
-            jarvis_say(f"Selected {name} ({kind}, {human(os.path.getsize(full))}).")
+            phetarc_say(f"Selected {name} ({kind}, {human(os.path.getsize(full))}).")
         except OSError:
-            jarvis_say(f"Selected {name}.")
+            phetarc_say(f"Selected {name}.")
     else:
         ack(f"Opening {name}. Read-only: I only look inside, I never run or change it.")
         interact_port([full])
-    jv_hint(kind)
+    pt_hint(kind)
 
 
-def jv_read_paged(path):
+def pt_read_paged(path):
     text, enc = read_text(path)
     lines = text.splitlines()
     part = os.path.getsize(path) > MAX_TEXT
-    jarvis_say(f"{safe(os.path.basename(path))}: {len(lines):,} line(s), {enc}"
+    phetarc_say(f"{safe(os.path.basename(path))}: {len(lines):,} line(s), {enc}"
                f"{', showing the first 5 MB only' if part else ''}.")
     width = max(40, shutil.get_terminal_size((100, 30)).columns - 9)
     page = max(10, shutil.get_terminal_size((100, 30)).lines - 3)
@@ -330,7 +330,7 @@ def jv_read_paged(path):
             break
         if interactive and shown % page == 0 and i < len(lines):
             try:
-                ans = input(jv_color_prompt(GRAY, "-- Enter = next page, q = stop -- "))
+                ans = input(pt_color_prompt(GRAY, "-- Enter = next page, q = stop -- "))
             except (EOFError, KeyboardInterrupt):
                 out()
                 break
@@ -339,7 +339,7 @@ def jv_read_paged(path):
     out()
 
 
-def jv_open_request(orig, t, sel):
+def pt_open_request(orig, t, sel):
     pre = r"^(?:(?:please|pls|per favore|per piacere)[,\s]+)?(?:(?:can|could|would|will) you(?: please)?\s+|" \
           r"(?:puoi|potresti|mi puoi|mi potresti)\s+)?"
     m = re.match(pre + r"(open|apri(?:mi)?|view|read|leggi(?:mi)?|display|show me|show|mostrami|mostra|guarda|"
@@ -351,8 +351,8 @@ def jv_open_request(orig, t, sel):
     verb, rest = m.group(1).lower(), m.group(2).strip()
     if verb in ("launch", "start", "play", "run", "avvia", "avviami", "lancia", "lanciami", "esegui", "fai partire",
                 "fammi giocare a", "giocare a", "gioca a", "gioca"):
-        # only a game of this PC, and only when spoken to Jarvis by name; anything else is not for this handler
-        return bool(CONTESTO.get("jv_named") and (jv_launch_try(rest) or jv_launch_search(rest)))
+        # only a game of this PC, and only when spoken to Phetarc by name; anything else is not for this handler
+        return bool(CONTESTO.get("pt_named") and (pt_launch_try(rest) or pt_launch_search(rest)))
     if verb in ("select", "choose", "pick", "use", "seleziona", "scegli"):
         mode = "select"
     elif verb in ("read", "leggi", "leggimi"):
@@ -362,13 +362,13 @@ def jv_open_request(orig, t, sel):
     else:
         mode = "show"
     strict = mode in ("read", "show")
-    if mode == "open" and CONTESTO.get("jv_named") and jv_launch_try(rest):
-        return True                                   # 'jarvis open <game>' started (or listed) a game
-    st, pay = jv_resolve(rest, strict=strict, games=not strict)
+    if mode == "open" and CONTESTO.get("pt_named") and pt_launch_try(rest):
+        return True                                   # 'cobra open <game>' started (or listed) a game
+    st, pay = pt_resolve(rest, strict=strict, games=not strict)
     tail = None
     if st in ("none", "range"):
         for sm in re.finditer(r"(?:\s*,\s*|\s+(?:and then|and|then|e poi|poi|e)\s+)", rest, re.I):
-            st2, pay2 = jv_resolve(rest[:sm.start()], strict=strict, games=not strict)
+            st2, pay2 = pt_resolve(rest[:sm.start()], strict=strict, games=not strict)
             if st2 in ("ok", "many", "pron"):
                 st, pay, tail = st2, pay2, rest[sm.end():].strip()
                 break
@@ -378,41 +378,41 @@ def jv_open_request(orig, t, sel):
         if path is None:
             if strict:
                 return False
-            jarvis_say("No file is selected yet, sir. Tell me which one: 'open <file>'.")
+            phetarc_say("No file is selected yet, sir. Tell me which one: 'open <file>'.")
             show_file_choices()
             return True
         st, pay = "ok", path
     if st == "many":
         if strict:
             return False
-        jarvis_say("Several things match, sir. Which one?")
+        phetarc_say("Several things match, sir. Which one?")
         for i, p in enumerate(pay, 1):
             out(f"  [{i}] {safe(os.path.relpath(p) if not os.path.isabs(os.path.relpath(p)) else p)}", CYAN)
         CONTESTO["jlist"] = pay
-        jarvis_say("Say 'open 1', 'open 2'... or give me the exact name.")
+        phetarc_say("Say 'open 1', 'open 2'... or give me the exact name.")
         return True
     if st == "range":
         if strict:
             return False
-        jarvis_say(f"There are only {pay} item(s) in that list, sir.")
+        phetarc_say(f"There are only {pay} item(s) in that list, sir.")
         return True
     if st == "none":
         if strict:
             return False
-        if mode == "open" and CONTESTO.get("jv_named") and jv_launch_search(rest):
+        if mode == "open" and CONTESTO.get("pt_named") and pt_launch_search(rest):
             return True
         cand = re.sub(r"\s+", " ", rest)
-        jarvis_say(f"I can't find '{safe(cand)}', sir. I looked in this folder, three levels of sub-folders and your game folders.")
+        phetarc_say(f"I can't find '{safe(cand)}', sir. I looked in this folder, three levels of sub-folders and your game folders.")
         close = difflib.get_close_matches(cand.lower(), [n.lower() for n in os.listdir(".")], n=3, cutoff=0.5)
         if close:
-            jarvis_say("Did you mean: " + ", ".join(safe(n) for n in close) + "?")
+            phetarc_say("Did you mean: " + ", ".join(safe(n) for n in close) + "?")
         else:
-            jarvis_say("Say 'list' to see what is here.")
+            phetarc_say("Say 'list' to see what is here.")
         return True
-    if mode == "open" and CONTESTO.get("jv_named") and os.path.isfile(pay):
-        jv_launch_file(pay)                           # 'jarvis open <file>' really opens the file
+    if mode == "open" and CONTESTO.get("pt_named") and os.path.isfile(pay):
+        pt_launch_file(pay)                           # 'cobra open <file>' really opens the file
     elif mode == "select":
-        jv_open_view(pay, select_only=True)
+        pt_open_view(pay, select_only=True)
     elif mode == "read" and os.path.isfile(pay) and detect_kind(pay).startswith("Text file"):
         CONTESTO["file"] = os.path.abspath(pay)
         CONTESTO["jlast"] = {"path": CONTESTO["file"], "sel": CONTESTO["file"]}
@@ -421,44 +421,44 @@ def jv_open_request(orig, t, sel):
         except OSError:
             pass
         ack("Reading it, read-only.")
-        jv_read_paged(pay)
+        pt_read_paged(pay)
     else:
-        jv_open_view(pay)
+        pt_open_view(pay)
     if tail:
-        was = CONTESTO.get("jv_cmd")
-        CONTESTO["jv_cmd"] = CONTESTO.get("jv_named")
+        was = CONTESTO.get("pt_cmd")
+        CONTESTO["pt_cmd"] = CONTESTO.get("pt_named")
         try:
-            jarvis_interpret(tail)
+            phetarc_interpret(tail)
         finally:
-            CONTESTO["jv_cmd"] = was
+            CONTESTO["pt_cmd"] = was
     return True
 
 
-def jv_selection(orig, t, sel):
+def pt_selection(orig, t, sel):
     if re.search(r"\b(?:deselect|unselect|clear (?:the |my )?selection|forget (?:the |this |that )?file|deseleziona|"
                  r"annulla (?:la )?selezione|rimuovi (?:la )?selezione|drop (?:the )?file)\b", t):
         if sel:
             CONTESTO["file"] = None
             CONTESTO.pop("jlast", None)
-            jarvis_say(f"Selection cleared, sir. {safe(os.path.basename(sel))} is no longer selected.")
+            phetarc_say(f"Selection cleared, sir. {safe(os.path.basename(sel))} is no longer selected.")
         else:
-            jarvis_say("Nothing is selected, sir.")
+            phetarc_say("Nothing is selected, sir.")
         return True
     if re.search(r"^(?:what|which|quale|cosa|che)\b.*\b(?:selected|selezionat\w*|chosen|scelto|am i using|are we using|"
                  r"working (?:on|with)|current file|file corrente)\b", t):
         if sel and os.path.exists(sel):
             try:
-                jarvis_say(f"{safe(os.path.basename(sel))}, sir: {detect_kind(sel)}, {human(os.path.getsize(sel))}.")
+                phetarc_say(f"{safe(os.path.basename(sel))}, sir: {detect_kind(sel)}, {human(os.path.getsize(sel))}.")
             except OSError:
-                jarvis_say(f"{safe(os.path.basename(sel))}, sir.")
+                phetarc_say(f"{safe(os.path.basename(sel))}, sir.")
             out(f"  {safe(sel)}", GRAY)
         else:
-            jarvis_say("No file is selected, sir. Say 'open <file>' or 'select <file>'.")
+            phetarc_say("No file is selected, sir. Say 'open <file>' or 'select <file>'.")
         return True
     return False
 
 
-def jv_navigate(orig, t):
+def pt_navigate(orig, t):
     m = re.match(r"^(?:please\s+|per favore\s+)?(?:go|move|navigate|vai|andiamo|torna|tornare)\b\s*(.*)$", t)
     if not m and not re.fullmatch(r"(?:up|back|indietro)", t):
         return False
@@ -482,25 +482,25 @@ def jv_navigate(orig, t):
             cand = os.path.join(home, aliases[rest.lower()])
             dest = cand if os.path.isdir(cand) else None
         if dest is None:
-            st, pay = jv_resolve(rest, strict=False)
+            st, pay = pt_resolve(rest, strict=False)
             if st == "ok" and os.path.isdir(pay):
                 dest = pay
         if dest is None:
             if rest.lower() in aliases or re.fullmatch(r"[\w .\-]{1,60}", rest):
-                jarvis_say(f"I can't find a folder called '{safe(rest)}', sir.")
+                phetarc_say(f"I can't find a folder called '{safe(rest)}', sir.")
                 return True
             return False
     try:
         os.chdir(dest)
         CONTESTO["file"] = None
-        CONTESTO["jlist"] = jv_listing()
-        jarvis_say(f"Now in {safe(os.getcwd())}.")
+        CONTESTO["jlist"] = pt_listing()
+        phetarc_say(f"Now in {safe(os.getcwd())}.")
     except OSError as e:
-        jarvis_say(f"I can't go there, sir ({e.strerror}).")
+        phetarc_say(f"I can't go there, sir ({e.strerror}).")
     return True
 
 
-def jv_uptime():
+def pt_uptime():
     try:
         import psutil
         return time.time() - psutil.boot_time()
@@ -516,14 +516,14 @@ def jv_uptime():
         return None
 
 
-def jv_global(t):
+def pt_global(t):
     now = datetime.now()
     if re.search(r"\bwhat time\b|\bcurrent time\b|\btime is it\b|\bche ore\b|\bche ora\b|\bwhat'?s the time\b", t):
-        jarvis_say(f"It is {now.strftime('%H:%M')}, sir.")
+        phetarc_say(f"It is {now.strftime('%H:%M')}, sir.")
         return True
     if re.search(r"today'?s date|\bwhat(?:'s| is) (?:the )?(?:date|day)\b|\bwhat day\b|\bche giorno\b|\bche data\b|"
                  r"\bcurrent date\b|\bdata di oggi\b", t):
-        jarvis_say(f"Today is {now.strftime('%A, %d %B %Y')}, sir.")
+        phetarc_say(f"Today is {now.strftime('%A, %d %B %Y')}, sir.")
         return True
     folderish = re.search(r"folder|director|cartella|\bfiles?\b|\bfile\b", t)
     if not folderish and (re.search(r"\b(?:free|left|available|remaining|libero|liber[ae]|disponibile|rimast\w+)\b.*"
@@ -532,27 +532,27 @@ def jv_global(t):
                                        r"\bhow much (?:disk |storage )?space\b", t)):
         try:
             tot, used, free = shutil.disk_usage(os.getcwd())
-            jarvis_say(f"The drive of this folder has {human(free)} free of {human(tot)} ({used * 100 // tot}% used), sir.")
+            phetarc_say(f"The drive of this folder has {human(free)} free of {human(tot)} ({used * 100 // tot}% used), sir.")
         except OSError as e:
-            jarvis_say(f"I can't read the disk figures, sir ({e.strerror}).")
+            phetarc_say(f"I can't read the disk figures, sir ({e.strerror}).")
         return True
     if re.search(r"\bpython version\b|\bwhich python\b|\bversione di python\b", t):
-        jarvis_say(f"Python {sys.version.split()[0]} on {sys.platform}, sir.")
+        phetarc_say(f"Python {sys.version.split()[0]} on {sys.platform}, sir.")
         return True
     if re.search(r"\bwhat os\b|\bwhich os\b|operating system|sistema operativo|windows version|versione di windows", t):
         import platform
-        jarvis_say(f"{platform.platform()}, sir.")
+        phetarc_say(f"{platform.platform()}, sir.")
         return True
     if re.search(r"how many (?:cpu|cores?|processors?)|\bcpu cores?\b|quanti (?:core|processori)|number of cores", t):
-        jarvis_say(f"{os.cpu_count()} logical processor(s), sir.")
+        phetarc_say(f"{os.cpu_count()} logical processor(s), sir.")
         return True
     if re.search(r"\buptime\b|how long (?:has|have) (?:this|the) (?:pc|computer) been (?:on|running)|\bacceso da\b", t):
-        up = jv_uptime()
+        up = pt_uptime()
         if up is None:
-            jarvis_say("I can't read the uptime on this system, sir.")
+            phetarc_say("I can't read the uptime on this system, sir.")
         else:
             d, rem = divmod(int(up), 86400)
-            jarvis_say(f"Up for {d} day(s), {rem // 3600} hour(s) and {rem % 3600 // 60} minute(s), sir.")
+            phetarc_say(f"Up for {d} day(s), {rem // 3600} hour(s) and {rem % 3600 // 60} minute(s), sir.")
         return True
     if re.search(r"\bwho am i\b|\bmy user ?name\b|\bhostname\b|\bcomputer name\b|\bnome (?:utente|del computer)\b", t):
         import getpass
@@ -561,21 +561,21 @@ def jv_global(t):
             who = getpass.getuser()
         except Exception:
             who = "unknown"
-        jarvis_say(f"You are {safe(who)} on {safe(socket.gethostname())}, sir.")
+        phetarc_say(f"You are {safe(who)} on {safe(socket.gethostname())}, sir.")
         return True
     return False
 
 
-def jv_examples(t):
+def pt_examples(t):
     if not re.search(r"\bexamples?\b|\besempi\b|what can i ask|cosa posso chiedere|what (?:else )?can you answer|"
                      r"what do you know|capabilit", t):
         return False
-    jarvis_say("Here is what I can answer, sir. All read-only, except the START A GAME, LAUNCH and UPDATE rows:")
+    phetarc_say("Here is what I can answer, sir. All read-only, except the START A GAME, LAUNCH and UPDATE rows:")
     rows = [
         ("OPEN", 'open data.win   |   open the 2nd one   |   open undertale   |   read notes.txt   |   go up'),
-        ("START A GAME", 'jarvis open deltarune   |   jarvis open undertale   |   jarvis open deltarune chapter 2   (plain "open deltarune" never starts it)'),
-        ("LAUNCH", 'launch backup.py   |   launch "D:\\Tools\\app.exe"   |   jarvis launch notes.txt   (never asks for administrator rights)'),
-        ("VOICE", 'voice on   |   voice off   |   jarvis be quiet   (JARVIS speaks only when you ask)'),
+        ("START A GAME", 'cobra open deltarune   |   cobra open undertale   |   cobra open deltarune chapter 2   (plain "open deltarune" never starts it)'),
+        ("LAUNCH", 'launch backup.py   |   launch "D:\\Tools\\app.exe"   |   cobra launch notes.txt   (never asks for administrator rights)'),
+        ("VOICE", 'voice on   |   voice off   |   cobra be quiet   (PHETARC speaks only when you ask)'),
         ("ANY FILE", 'how big is it   |   when was it modified   |   what type is it   |   is it corrupt   |   sha256   |   does the md5 match <hash>'),
         ("TEXT", 'how many lines/words   |   first 20 lines   |   last 5 lines   |   lines 10 to 20   |   search for "word"   |   hex dump'),
         ("CSV / JSON", 'which columns   |   average of <column>   |   first 5 rows   |   which keys   |   value of <key>'),
@@ -587,12 +587,12 @@ def jv_examples(t):
         ("KNOWLEDGE", 'what is a dll / sha256 / data.win   |   what does dir do   |   tell me about undertale   |   who made you'),
         ("MATHS / UNITS", 'calculate 15% of 80   |   2+2*3   |   square root of 144   |   convert 5 km to miles   |   100 f to c   |   2 gb in mb'),
         ("DATES", 'how many days until christmas   |   what day is 25/12/2026   |   days between 1/1/2026 and 1/3/2026'),
-        ("CHAT", 'jarvis perfect   |   yo big jarvis   |   tell me a joke   |   how are you   |   again (repeats my last request)'),
-        ("ONLINE / RESEARCH", 'jarvis be online   |   jarvis search <topic>   |   jarvis cerca <topic>   |   jarvis go offline'),
-        ("CHROME (online)", 'jarvis open chrome then gmail on account anna   |   open chrome, youtube lofi and canva   |   apri chrome poi gmail con account paolo'),
+        ("CHAT", 'cobra perfect   |   yo big cobra   |   tell me a joke   |   how are you   |   again (repeats my last request)'),
+        ("ONLINE / RESEARCH", 'cobra be online   |   cobra search <topic>   |   cobra cerca <topic>   |   cobra go offline'),
+        ("CHROME (online)", 'cobra open chrome then gmail on account anna   |   open chrome, youtube lofi and canva   |   apri chrome poi gmail con account paolo'),
         ("CHROME LAYOUT", 'chrome full screen   |   chrome side by side   |   open chrome full screen then gmail   |   apri chrome accanto poi canva'),
-        ("NEWS (online)", 'jarvis news   |   jarvis news war   |   jarvis notizie sulle proteste   (world stories in parts, photo + long summary)'),
-        ("SECURITY / UPDATE", 'security   |   implement jarvis   |   implement jarvis -Dry   |   implement jarvis <file.py>   |   go in maintenance'),
+        ("NEWS (online)", 'cobra news   |   cobra news war   |   cobra notizie sulle proteste   (world stories in parts, photo + long summary)'),
+        ("SECURITY / UPDATE", 'security   |   implement cobra   |   implement cobra -Dry   |   implement cobra <file.py>   |   go in maintenance'),
     ]
     w = max(len(a) for a, _ in rows)
     for a, b in rows:

@@ -14,7 +14,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""pwsh.py - Jarvis PowerShell: a Windows-PowerShell-style shell with a read-only file assistant.
+"""pwsh.py - Phetarc PowerShell: a Windows-PowerShell-style shell with a read-only file assistant.
 
 Author: DreeMux
 
@@ -22,16 +22,16 @@ Run:  python pwsh.py      (Windows: double-click start.bat)
 Type  help  or just talk to it:  "find my games", "scan this PC for corrupt files".
 
 Everything here is READ-ONLY: nothing of yours is ever written, moved or deleted. Only four things you
-ask for explicitly go further: "implement jarvis" (updates this very file, after 9 safety checks and
-with a backup), "jarvis open <game>" (starts the game's own program), "launch <file>" (starts a local
-script or program) and "extract.key" (saves a NEW report file in Downloads). I also keep a list of sentences I did not understand (jarvis_update/).
-Online only: 'jarvis open chrome' starts Chrome mode ('open email', 'open canva', 'open chrome account <name>'): it only opens https pages.
-While online (jarvis be online): 'jarvis search <topic>' also asks Wikipedia (https, only the search words are sent), and
-'jarvis news' reads the RSS feeds of Italian and international desks (https, read-only; photos need Pillow).
+ask for explicitly go further: "implement cobra" (updates this very file, after 9 safety checks and
+with a backup), "cobra open <game>" (starts the game's own program), "launch <file>" (starts a local
+script or program) and "extract.key" (saves a NEW report file in Downloads). I also keep a list of sentences I did not understand (phetarc_update/).
+Online only: 'cobra open chrome' starts Chrome mode ('open email', 'open canva', 'open chrome account <name>'): it only opens https pages.
+While online (cobra be online): 'cobra search <topic>' also asks Wikipedia (https, only the search words are sent), and
+'cobra news' reads the RSS feeds of Italian and international desks (https, read-only; photos need Pillow).
 Optional: pip install psutil  (live memory/CPU of a running game in pluton.key).
 Optional voice: pip install pyttsx3, then 'voice on' / 'voice off' (local, offline, free; silent until you ask).
 Launch a local script or program: 'launch <file> [arguments]' (no shell, never asks for administrator rights).
-Screen watch: 'watch' (on by default, Windows) notices who is watching the shared / remote screen, pauses Jarvis and opens a WARNING window.
+Screen watch: 'watch' (on by default, Windows) notices who is watching the shared / remote screen, pauses Phetarc and opens a WARNING window.
 Optional extensions: put .py files in a folder named ext/ next to this file.
 """
 
@@ -61,10 +61,10 @@ import zipfile
 import zlib
 from datetime import datetime
 
-# ---------------- JARVIS DATA (only rewritten by 'implement jarvis' maintenance updates) ----------------
-# JV_DATA_BEGIN
-JV_DATA = {'version': 2, 'game_dirs': ['c:\\program files (x86)\\steam\\steamapps\\common\\DELTARUNEdemo'], 'updated': '2026-10-17 20:52'}
-# JV_DATA_END
+# ---------------- PHETARC DATA (only rewritten by 'implement cobra' maintenance updates) ----------------
+# PT_DATA_BEGIN
+PT_DATA = {'version': 2, 'game_dirs': ['c:\\program files (x86)\\steam\\steamapps\\common\\DELTARUNEdemo'], 'updated': '2026-10-17 20:52'}
+# PT_DATA_END
 
 # ---------------- COLORI ORIGINALI (console Windows PowerShell) ----------------
 def fg(r, g, b): return f"\x1b[38;2;{r};{g};{b}m"
@@ -79,9 +79,9 @@ RED     = fg(231, 72, 86)        # #E74856 errori
 GREEN   = fg(22, 198, 12)        # #16C60C
 CYAN    = fg(97, 214, 214)       # #61D6D6
 GRAY    = fg(118, 118, 118)      # #767676
-JV_SEC_G = fg(22, 198, 12)      # security panels: green
-JV_SEC_D = fg(19, 161, 14)      # dim green
-JV_SEC_A = fg(193, 156, 0)      # amber warnings
+PT_SEC_G = fg(22, 198, 12)      # security panels: green
+PT_SEC_D = fg(19, 161, 14)      # dim green
+PT_SEC_A = fg(193, 156, 0)      # amber warnings
 HEADER_COLOR = TEXT              # intestazioni tabelle: classico = testo normale
 
 try:
@@ -94,9 +94,9 @@ except ImportError:
 CMDLETS = {}      # nome minuscolo -> funzione
 NOMI = {}         # nome canonico -> funzione (per Get-Command)
 CONTESTO = {"riga": ""}
-JV_RUN = threading.Event()   # set = Jarvis runs; cleared by the screen watch: the main thread stops at its next output
-JV_RUN.set()
-JV_HOLD_MAX = 900            # seconds: the longest the screen watch can ever hold Jarvis (failsafe)
+PT_RUN = threading.Event()   # set = Phetarc runs; cleared by the screen watch: the main thread stops at its next output
+PT_RUN.set()
+PT_HOLD_MAX = 900            # seconds: the longest the screen watch can ever hold Phetarc (failsafe)
 
 
 ALIASES, GROUPS, USAGE = {}, {}, {}
@@ -118,11 +118,11 @@ def cmdlet(nome, *alias, group=None, usage=None):
 
 
 def out(testo="", colore=None, fine="\n"):
-    if not JV_RUN.is_set() and not CONTESTO.get("watchcmd") and threading.current_thread() is threading.main_thread():
+    if not PT_RUN.is_set() and not CONTESTO.get("watchcmd") and threading.current_thread() is threading.main_thread():
         t0 = time.time()                 # "someone is watching": every action stops here until the warning is closed
-        while not JV_RUN.wait(0.2):
-            if time.time() - t0 > JV_HOLD_MAX + 30:
-                JV_RUN.set()             # failsafe: never hold forever, whatever went wrong with the watcher
+        while not PT_RUN.wait(0.2):
+            if time.time() - t0 > PT_HOLD_MAX + 30:
+                PT_RUN.set()             # failsafe: never hold forever, whatever went wrong with the watcher
                 break
     sys.stdout.write((colore or TEXT) + str(testo) + TEXT + fine)
     sys.stdout.flush()

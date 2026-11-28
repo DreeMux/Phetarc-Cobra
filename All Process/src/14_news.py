@@ -1,10 +1,10 @@
-# ---------------- NEWS: 'jarvis news' (online mode) ----------------
+# ---------------- NEWS: 'cobra news' (online mode) ----------------
 # Reads the RSS feeds of a short list of established news desks (ANSA, RaiNews, Il Post, Geopop, BBC, Al Jazeera),
 # keeps only what was published in the last 48 hours, groups the same story told by several desks, and prints it in
 # parts: WAR, PROTESTS, then the regions of the world. Each story shows its photo (real colours, needs: pip install pillow)
 # with the summary underneath. 'Verified' here means: published by these desks, recent, and marked when two or
-# more of them carry the same story. The only network door is jv_news_get (https, read-only, online mode only).
-JV_NEWS_FEEDS = (
+# more of them carry the same story. The only network door is pt_news_get (https, read-only, online mode only).
+PT_NEWS_FEEDS = (
     ("ANSA", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"),
     ("ANSA", "https://www.ansa.it/sito/ansait_rss.xml"),
     ("RaiNews", "https://www.rainews.it/rss/ultimora"),
@@ -19,23 +19,23 @@ JV_NEWS_FEEDS = (
     ("France 24", "https://www.france24.com/en/rss"),
     ("NPR World", "https://feeds.npr.org/1004/rss.xml"),
 )
-JV_NEWS_URLS = frozenset(u for _, u in JV_NEWS_FEEDS)
-JV_NEWS_MAX_AGE_H = 48
-JV_NEWS_WAR = re.compile(
+PT_NEWS_URLS = frozenset(u for _, u in PT_NEWS_FEEDS)
+PT_NEWS_MAX_AGE_H = 48
+PT_NEWS_WAR = re.compile(
     r"\b(?:war|wars|warfare|guerr\w*|conflitt\w*|bombard\w*|missil\w*|militar\w*|ucrain\w*|ukrain\w*|gaza|israel\w*|"
     r"hamas|hezbollah|russia|russo|russa|russi|russe|putin|zelensk\w*|drones?|dron[ei]|ceasefire|cessate il fuoco|tregua|"
     r"truppe|troops|soldat\w*|nato|libano|lebanon|iran\w*|sudan|sirian\w*|syria\w*|houthi|airstrikes?|offensiv\w*|"
     r"invasion\w*|invasione|esercit\w*|army|frontline|fronte)\b", re.I)
-JV_NEWS_PROTEST = re.compile(
+PT_NEWS_PROTEST = re.compile(
     r"\b(?:protest\w*|manifest\w*|corteo|cortei|sciopero|scioperi|general strike|walkout|rivolt\w*|dimostrant\w*|"
     r"demonstrat\w*|riot\w*|picchett\w*|presidio|sit-in|scontri|disordini|unrest)\b", re.I)
-JV_NEWS_STOP = set("""the a an of in on at to for and or but is are was were be by with from as that this it its after before over
+PT_NEWS_STOP = set("""the a an of in on at to for and or but is are was were be by with from as that this it its after before over
 under into about new says say said più meno della delle dello degli dell nella nelle nello negli sono stato stata stati
 state che per con una uno gli non dopo prima come anche tra fra sul sulla sulle sui dal dalla dalle dai cosa dove quando
 ancora ultime ultima oggi ieri video foto live""".split())
 
 
-def jv_news_get(url, kind="feed", limit=1500000):
+def pt_news_get(url, kind="feed", limit=1500000):
     """The only network door of the news reader: a read-only https GET. Feeds must be one of my listed sources;
     pictures may come from any named https site (no IP addresses), only images, capped in size. Redirects must stay https."""
     import ssl
@@ -45,7 +45,7 @@ def jv_news_get(url, kind="feed", limit=1500000):
     host = (p.hostname or "").lower()
     if p.scheme != "https" or not host or host == "localhost" or re.fullmatch(r"[\d.]+|[0-9a-f:]+", host):
         raise ValueError("only https addresses of named sites")
-    if kind == "feed" and url not in JV_NEWS_URLS:
+    if kind == "feed" and url not in PT_NEWS_URLS:
         raise ValueError("not one of my news sources")
 
     class Strict(urllib.request.HTTPRedirectHandler):
@@ -58,7 +58,7 @@ def jv_news_get(url, kind="feed", limit=1500000):
 
     opener = urllib.request.build_opener(Strict, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; JARVIS-news/1.0; read-only)",
+        "User-Agent": "Mozilla/5.0 (compatible; PHETARC-news/1.0; read-only)",
         "Accept": "application/rss+xml, application/xml, text/xml, image/*;q=0.8, */*;q=0.5"})
     with opener.open(req, timeout=7) as r:
         if kind == "image" and not (r.headers.get("Content-Type") or "").lower().startswith("image/"):
@@ -69,7 +69,7 @@ def jv_news_get(url, kind="feed", limit=1500000):
     return data
 
 
-def jv_news_parse_feed(raw, src):
+def pt_news_parse_feed(raw, src):
     """RSS 2.0 bytes -> [{'title','link','desc','ts','src','img'}]; refuses XML that declares entities."""
     import html
     import xml.etree.ElementTree as ET
@@ -117,37 +117,37 @@ def jv_news_parse_feed(raw, src):
     return items
 
 
-def jv_news_collect():
+def pt_news_collect():
     """Read every source in parallel. Returns (items, names reached, names tried)."""
     from concurrent.futures import ThreadPoolExecutor
 
     def one(feed):
         name, url = feed
         try:
-            return name, jv_news_parse_feed(jv_news_get(url, "feed"), name)
+            return name, pt_news_parse_feed(pt_news_get(url, "feed"), name)
         except Exception:
             return name, None
     items, reached = [], set()
-    with ThreadPoolExecutor(max_workers=len(JV_NEWS_FEEDS)) as ex:
-        for name, got in ex.map(one, JV_NEWS_FEEDS):
+    with ThreadPoolExecutor(max_workers=len(PT_NEWS_FEEDS)) as ex:
+        for name, got in ex.map(one, PT_NEWS_FEEDS):
             if got is not None:
                 reached.add(name)
                 items.extend(got)
-    return items, reached, {n for n, _ in JV_NEWS_FEEDS}
+    return items, reached, {n for n, _ in PT_NEWS_FEEDS}
 
 
-def jv_news_tokens(title):
-    return {w for w in re.findall(r"[a-z\u00e0-\u00ff0-9]{4,}", title.lower()) if w not in JV_NEWS_STOP}
+def pt_news_tokens(title):
+    return {w for w in re.findall(r"[a-z\u00e0-\u00ff0-9]{4,}", title.lower()) if w not in PT_NEWS_STOP}
 
 
-def jv_news_group(items, now):
+def pt_news_group(items, now):
     """Keep recent items, merge the same story told by several desks: [{'best','srcs','ts'}], newest first."""
     from datetime import timezone
-    fresh = [i for i in items if i["ts"] is not None and 0 <= (now - i["ts"]).total_seconds() <= JV_NEWS_MAX_AGE_H * 3600]
+    fresh = [i for i in items if i["ts"] is not None and 0 <= (now - i["ts"]).total_seconds() <= PT_NEWS_MAX_AGE_H * 3600]
     fresh.sort(key=lambda i: i["ts"], reverse=True)
     groups = []
     for i in fresh:
-        tk = jv_news_tokens(i["title"])
+        tk = pt_news_tokens(i["title"])
         for g in groups:
             common = len(tk & g["tk"])
             if common >= 3 and common >= 0.5 * min(len(tk), len(g["tk"])):
@@ -164,15 +164,15 @@ def jv_news_group(items, now):
     return out_
 
 
-def jv_news_age(ts, now):
+def pt_news_age(ts, now):
     m = int((now - ts).total_seconds() // 60)
     return "just now" if m < 2 else f"{m} min ago" if m < 90 else f"{m // 60} h ago"
 
 
-def jv_news_photo(raw, width=64, maxrows=20):
+def pt_news_photo(raw, width=64, maxrows=20):
     """A real photo in the terminal: every character is two pixels (upper half block, foreground over background,
     24-bit colour). Needs Pillow and a UTF-8 console; returns None otherwise."""
-    if not jv_can_utf8():
+    if not pt_can_utf8():
         return None
     try:
         from PIL import Image
@@ -199,7 +199,7 @@ def jv_news_photo(raw, width=64, maxrows=20):
         return None
 
 
-JV_NEWS_REGIONS = (
+PT_NEWS_REGIONS = (
     ("MIDDLE EAST", re.compile(r"\b(?:israel\w*|gaza|palestin\w*|iran\w*|iraq\w*|syria\w*|sirian\w*|lebanon|libano|yemen|saudi|turkey|turchia|"
                               r"egypt|egitto|qatar|emirat\w*|hamas|hezbollah|medio oriente|middle east|jordan)\b", re.I)),
     ("EUROPE", re.compile(r"\b(?:europe\w*|europa|brussels|bruxelles|german\w*|germania|france|francia|french|britain|british|london|londra|"
@@ -219,35 +219,35 @@ JV_NEWS_REGIONS = (
 )
 
 
-def jv_news_region(text):
-    for label, rx in JV_NEWS_REGIONS:
+def pt_news_region(text):
+    for label, rx in PT_NEWS_REGIONS:
         if rx.search(text):
             return label
     return "ELSEWHERE IN THE WORLD"
 
 
-def jv_news_topic_filter(topic):
+def pt_news_topic_filter(topic):
     """'war', 'guerra', 'protests'... -> a regex; any other topic -> its words."""
     tl = topic.lower()
     if re.search(r"\b(?:war|guerra|guerre|conflict\w*|conflitt\w*)\b", tl):
-        return JV_NEWS_WAR
+        return PT_NEWS_WAR
     if re.search(r"\b(?:protest\w*|manifest\w*|strike|sciopero|scioperi)\b", tl):
-        return JV_NEWS_PROTEST
-    words = [w for w in re.findall(r"[a-z\u00e0-\u00ff0-9]{3,}", tl) if w not in JV_NEWS_STOP]
+        return PT_NEWS_PROTEST
+    words = [w for w in re.findall(r"[a-z\u00e0-\u00ff0-9]{3,}", tl) if w not in PT_NEWS_STOP]
     return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in words) + r")", re.I) if words else None
 
 
-def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
+def pt_news_show(items, topic, reached, tried, with_images=True, now=None):
     """Sort the groups into WAR / PROTESTS / OTHER (or one block for a topic) and print each story in turn."""
     from datetime import timezone
     now = now or datetime.now(timezone.utc)
     if not reached:
-        jarvis_say("I couldn't reach any news desk, sir: no internet, or the sites are blocking me. Try again in a moment.")
+        phetarc_say("I couldn't reach any news desk, sir: no internet, or the sites are blocking me. Try again in a moment.")
         return
-    groups = jv_news_group(items, now)
-    hit = jv_news_topic_filter(topic) if topic else None
+    groups = pt_news_group(items, now)
+    hit = pt_news_topic_filter(topic) if topic else None
     if topic and hit is None:
-        jarvis_say("Which topic, sir? Say 'jarvis news', 'jarvis news war' or 'jarvis news protests'.")
+        phetarc_say("Which topic, sir? Say 'cobra news', 'cobra news war' or 'cobra news protests'.")
         return
     if hit is not None:
         groups = [g for g in groups if hit.search(g["best"]["title"] + " " + g["best"]["desc"])]
@@ -256,21 +256,21 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
         parts = [(topic.upper()[:24], sorted(groups, key=key)[:10])]
     else:
         txt = lambda g: g["best"]["title"] + " " + g["best"]["desc"]
-        prot = [g for g in groups if JV_NEWS_PROTEST.search(txt(g))]
+        prot = [g for g in groups if PT_NEWS_PROTEST.search(txt(g))]
         rest = [g for g in groups if g not in prot]
-        war = [g for g in rest if JV_NEWS_WAR.search(txt(g))]
+        war = [g for g in rest if PT_NEWS_WAR.search(txt(g))]
         rest = [g for g in rest if g not in war]
         parts = [("WAR AND CONFLICTS", sorted(war, key=key)[:4]), ("PROTESTS", sorted(prot, key=key)[:3])]
         by = {}
         for g in rest:
-            by.setdefault(jv_news_region(txt(g)), []).append(g)
-        for label in [r for r, _ in JV_NEWS_REGIONS] + ["ELSEWHERE IN THE WORLD"]:
+            by.setdefault(pt_news_region(txt(g)), []).append(g)
+        for label in [r for r, _ in PT_NEWS_REGIONS] + ["ELSEWHERE IN THE WORLD"]:
             if by.get(label):
                 parts.append((label, sorted(by[label], key=key)[:3]))
     chosen = [g for _, gs in parts for g in gs]
     if not chosen:
-        jarvis_say("Nothing new from the desks I follow" + (f" about '{safe(topic)}'" if topic else "") +
-                   f" in the last {JV_NEWS_MAX_AGE_H} hours, sir.")
+        phetarc_say("Nothing new from the desks I follow" + (f" about '{safe(topic)}'" if topic else "") +
+                   f" in the last {PT_NEWS_MAX_AGE_H} hours, sir.")
         return
     pics = {}
     if with_images:
@@ -281,7 +281,7 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
             if not u:
                 return None
             try:
-                return jv_news_photo(jv_news_get(u, "image", 2000000), pics_width)
+                return pt_news_photo(pt_news_get(u, "image", 2000000), pics_width)
             except Exception:
                 return None
         try:
@@ -295,9 +295,9 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
         width = max(50, min(100, shutil.get_terminal_size((100, 30)).columns - 8))
     except (OSError, ValueError):
         width = 90
-    tick = "\u2714" if jv_can_utf8() else "OK"
-    jarvis_say(f"Here is the latest, sir: {len(chosen)} stories from {len(reached)} of {len(tried)} desks "
-               f"({', '.join(sorted(reached))}), all from the last {JV_NEWS_MAX_AGE_H} hours.")
+    tick = "\u2714" if pt_can_utf8() else "OK"
+    phetarc_say(f"Here is the latest, sir: {len(chosen)} stories from {len(reached)} of {len(tried)} desks "
+               f"({', '.join(sorted(reached))}), all from the last {PT_NEWS_MAX_AGE_H} hours.")
     pillow_note = False
     for label, gs in parts:
         if not gs:
@@ -307,10 +307,10 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
         for n, g in enumerate(gs, 1):
             b = g["best"]
             out()
-            for l in jv_rs_wrap(f"{n}/{len(gs)}  {b['title']}", width, 2):
+            for l in pt_rs_wrap(f"{n}/{len(gs)}  {b['title']}", width, 2):
                 out(l, YELLOW)
             conf = f"{tick} confirmed by {len(g['srcs'])} desks: " if len(g["srcs"]) > 1 else "single desk: "
-            out(f"  {conf}{', '.join(g['srcs'])}  -  {jv_news_age(g['ts'], now)}", GRAY)
+            out(f"  {conf}{', '.join(g['srcs'])}  -  {pt_news_age(g['ts'], now)}", GRAY)
             art = pics.get(id(g))
             if art:
                 out()
@@ -323,12 +323,12 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
             summary = " ".join(sents[:7]) if sents else b["desc"]
             if len(summary) > 1100:
                 summary = summary[:1097].rstrip() + "..."
-            for l in jv_rs_wrap(summary or "(the feed carries no summary: open the link)", width, 4):
+            for l in pt_rs_wrap(summary or "(the feed carries no summary: open the link)", width, 4):
                 out(l, CYAN)
             for o in [i for i in g["items"] if i["src"] != b["src"] and i["desc"]][:2]:
                 more = " ".join(re.findall(r"[^.!?]+[.!?]+(?:\s|$)", o["desc"])[:3]) or o["desc"][:300]
                 out()
-                for l in jv_rs_wrap(f"[{o['src']}] {more}", width, 4):
+                for l in pt_rs_wrap(f"[{o['src']}] {more}", width, 4):
                     out(l, CYAN)
             if b["link"]:
                 out()
@@ -342,13 +342,13 @@ def jv_news_show(items, topic, reached, tried, with_images=True, now=None):
         "more desks carry. I cannot fact-check beyond that.)", GRAY)
 
 
-def jv_news_parse(t):
-    """'news', 'ultime notizie', 'jarvis news war', 'notizie sulla guerra', 'cosa succede nel mondo' -> topic ('' for
+def pt_news_parse(t):
+    """'news', 'ultime notizie', 'cobra news war', 'notizie sulla guerra', 'cosa succede nel mondo' -> topic ('' for
     everything) or None (so 'open news.txt' stays a file question)."""
     s = re.sub(r"\s+", " ", t.lower().replace("\u2019", "'")).strip(" ,;:!?.")
     s = re.sub(r"^(?:(?:please|pls|per favore|ora|now|adesso|puoi|potresti|can you|could you|dammi|dimmi|mostrami|"
                r"show me|give me|tell me|fammi vedere|leggimi|read me|fammi|voglio)\s+)+", "", s)
-    if re.search(r"\.(?:" + JV_RS_EXTS + r")\b", s) or re.search(r"[\"\u201c\u201d`]", s) or JV_RS_FILE_WORDS.search(s):
+    if re.search(r"\.(?:" + PT_RS_EXTS + r")\b", s) or re.search(r"[\"\u201c\u201d`]", s) or PT_RS_FILE_WORDS.search(s):
         return None
     lead = r"(?:(?:the|all the|tutte le|le|i|gli)\s+)?(?:(?:latest|last|new|newest|breaking|today's|ultime|ultimi|nuove|nuovi|ultim')\s+)*"
     m = re.fullmatch(lead + r"(?:news|notizie|notiziario|headlines|titoli|telegiornale)(?:\s+(?:of today|today|di oggi|oggi|now|ora|"
@@ -366,27 +366,27 @@ def jv_news_parse(t):
     return None
 
 
-def jv_news_cmd(orig, t):
-    """'jarvis news' (everything) / 'jarvis news war' / 'jarvis notizie sulle proteste', while online."""
-    if not CONTESTO.get("jv_named"):
+def pt_news_cmd(orig, t):
+    """'cobra news' (everything) / 'cobra news war' / 'cobra notizie sulle proteste', while online."""
+    if not CONTESTO.get("pt_named"):
         return False
-    topic = jv_news_parse(t)
+    topic = pt_news_parse(t)
     if topic is None:
         return False
-    if not CONTESTO.get("jv_online"):
-        jarvis_say("I'm not online yet, sir. Say 'jarvis be online' first, then ask for the news again.")
-        CONTESTO["jv_nostore"] = True
+    if not CONTESTO.get("pt_online"):
+        phetarc_say("I'm not online yet, sir. Say 'cobra be online' first, then ask for the news again.")
+        CONTESTO["pt_nostore"] = True
         return True
-    if CONTESTO.get("jv_nolog"):                      # the maintenance test never goes to the internet
-        jarvis_say("Test mode, sir: I don't touch the network here.")
+    if CONTESTO.get("pt_nolog"):                      # the maintenance test never goes to the internet
+        phetarc_say("Test mode, sir: I don't touch the network here.")
         return True
     try:
-        jarvis_say("Reading the news desks, sir: " + ", ".join(dict.fromkeys(n for n, _ in JV_NEWS_FEEDS)) + "...")
-        items, reached, tried = jv_news_collect()
-        jv_news_show(items, topic, reached, tried)
+        phetarc_say("Reading the news desks, sir: " + ", ".join(dict.fromkeys(n for n, _ in PT_NEWS_FEEDS)) + "...")
+        items, reached, tried = pt_news_collect()
+        pt_news_show(items, topic, reached, tried)
     except KeyboardInterrupt:
         out()
-        jarvis_say("Stopped, sir.")
+        phetarc_say("Stopped, sir.")
     return True
 
 

@@ -1,13 +1,13 @@
 # ---------------- folder-level questions ----------------
-def jv_filter(orig, t):
+def pt_filter(orig, t):
     """(predicate, description) from words like 'png files', '*.txt', 'named report', or None."""
     import fnmatch
     exts, names, globs = set(), [], []
     for m in re.finditer(r"(?<![\w.])\*?\.([a-z0-9]{1,6})\b", t):
         exts.add(m.group(1))
-    for w in re.findall(r"\b(" + "|".join(JV_EXTWORDS) + r")s?\b", t):
+    for w in re.findall(r"\b(" + "|".join(PT_EXTWORDS) + r")s?\b", t):
         exts.add(w)
-    for words, cat in JV_CATS:
+    for words, cat in PT_CATS:
         if any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in words):
             exts.update(cat)
     globs = [g for g in re.findall(r"[\w.\-*?]*[*?][\w.\-*?]*", orig) if len(g) > 1 and not re.fullmatch(r"\*?\.[a-z0-9]{1,6}", g.lower())
@@ -40,7 +40,7 @@ def jv_filter(orig, t):
     return pred, desc
 
 
-def jv_walk(scope, recurse, cap=200000):
+def pt_walk(scope, recurse, cap=200000):
     res, capped = [], False
     if recurse:
         for cur, ds, fs in os.walk(scope, onerror=lambda e: None):
@@ -70,22 +70,22 @@ def jv_walk(scope, recurse, cap=200000):
     return res, capped
 
 
-def jv_rows(rows, base, limit=25):
+def pt_rows(rows, base, limit=25):
     for p, sz, mt in rows[:limit]:
-        out(f"  {human(sz).rjust(11)}  {datetime.fromtimestamp(mt).strftime('%d/%m/%Y %H:%M')}  {jv_rel(p, base)}")
+        out(f"  {human(sz).rjust(11)}  {datetime.fromtimestamp(mt).strftime('%d/%m/%Y %H:%M')}  {pt_rel(p, base)}")
     if len(rows) > limit:
         out(f"  ... and {len(rows) - limit:,} more", GRAY)
     out()
 
 
-def jv_size_of(txt):
+def pt_size_of(txt):
     m = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*(bytes?|kb|mb|gb|tb|b)", txt.strip().lower())
     n = float(m.group(1).replace(",", "."))
     mult = {"b": 1, "byte": 1, "bytes": 1, "kb": 1 << 10, "mb": 1 << 20, "gb": 1 << 30, "tb": 1 << 40}[m.group(2)]
     return int(n * mult)
 
 
-def jv_folder_q(orig, t, scope, explicit_dir):
+def pt_folder_q(orig, t, scope, explicit_dir):
     h = lambda *pats: any(re.search(p, t) for p in pats)
     base = os.path.abspath(scope)
     where = "this folder" if not explicit_dir else safe(os.path.basename(base) or base)
@@ -100,14 +100,14 @@ def jv_folder_q(orig, t, scope, explicit_dir):
     trigger = h(r"\b(?:find|search|locate|look for|where (?:is|are)|show (?:me )?(?:all|every)|list (?:all|every|the)|display all|"
                 r"trova\w*|cerca\w*|dov['’]?\s?[eè]|mostra\w* (?:tutt\w+|ogni)|elenca\w*)\b", r"\bhow many\b", r"\bquant[ie]\b")
     if trigger:
-        flt = jv_filter(orig, t)
+        flt = pt_filter(orig, t)
         if flt:
             pred, desc = flt
             everywhere = h(r"\beverywhere\b", r"\bwhole (?:pc|computer)\b", r"\bentire (?:pc|computer)\b", r"\ball (?:drives|disks)\b",
                            r"\bany drive\b", r"\btutto il (?:pc|computer)\b", r"\bovunque\b")
             roots = pc_roots() if everywhere else [base]
             if everywhere:
-                jarvis_say("Searching the whole computer, sir. Read-only; Ctrl+C stops me.")
+                phetarc_say("Searching the whole computer, sir. Read-only; Ctrl+C stops me.")
             found, scanned, stopped = [], 0, False
             try:
                 for root in roots:
@@ -127,9 +127,9 @@ def jv_folder_q(orig, t, scope, explicit_dir):
                 stopped = True
             where_txt = "the whole computer" if everywhere else scope_txt
             if not found:
-                jarvis_say(f"I found no files {desc} in {where_txt}, sir ({scanned:,} files looked at).")
+                phetarc_say(f"I found no files {desc} in {where_txt}, sir ({scanned:,} files looked at).")
                 return True
-            jarvis_say(f"{len(found):,} file(s) {desc} in {where_txt}, sir ({scanned:,} files looked at"
+            phetarc_say(f"{len(found):,} file(s) {desc} in {where_txt}, sir ({scanned:,} files looked at"
                        f"{'; stopped early, the list may be incomplete' if stopped else ''}).")
             rows = []
             for p in found[:40]:
@@ -139,17 +139,17 @@ def jv_folder_q(orig, t, scope, explicit_dir):
                 except OSError:
                     pass
             for i, (p, sz, mt) in enumerate(rows, 1):
-                out(f"  [{i:>2}] {human(sz).rjust(11)}  {jv_rel(p, None if everywhere else base)}")
+                out(f"  [{i:>2}] {human(sz).rjust(11)}  {pt_rel(p, None if everywhere else base)}")
             if len(found) > 40:
                 out(f"  ... and {len(found) - 40:,} more", GRAY)
             CONTESTO["jlist"] = found[:200]
             out()
-            jarvis_say("Say 'open 1' (or the number you like) to look inside one of them.")
+            phetarc_say("Say 'open 1' (or the number you like) to look inside one of them.")
             return True
 
     # duplicates
     if h(r"\bduplicat\w*\b", r"\bduplicati\b", r"\bidentical files\b", r"\bsame files?\b", r"\bcopies\b", r"\bcopie\b"):
-        files, capped = jv_walk(base, recurse)
+        files, capped = pt_walk(base, recurse)
         by_size = {}
         for p, sz, _ in files:
             if sz > 0:
@@ -171,17 +171,17 @@ def jv_folder_q(orig, t, scope, explicit_dir):
                         pass
                 groups += [(sz, g) for g in by_hash.values() if len(g) > 1]
         except KeyboardInterrupt:
-            jarvis_say("Stopped, sir. The list is partial.")
+            phetarc_say("Stopped, sir. The list is partial.")
         if not groups:
-            jarvis_say(f"No duplicate files in {scope_txt}, sir ({len(files):,} files compared).")
+            phetarc_say(f"No duplicate files in {scope_txt}, sir ({len(files):,} files compared).")
             return True
         waste = sum((len(g) - 1) * sz for sz, g in groups)
-        jarvis_say(f"{len(groups)} group(s) of identical files in {scope_txt}, sir. Deleting copies would free {human(waste)} "
+        phetarc_say(f"{len(groups)} group(s) of identical files in {scope_txt}, sir. Deleting copies would free {human(waste)} "
                    "(I never delete anything myself).")
         for sz, g in sorted(groups, key=lambda x: -x[0] * (len(x[1]) - 1))[:10]:
             out(f"  {human(sz)} x {len(g)}", YELLOW)
             for p in g[:6]:
-                out(f"      {jv_rel(p, base)}")
+                out(f"      {pt_rel(p, base)}")
         if skipped:
             out(f"  ({skipped} file(s) over 200 MB or beyond the hashing cap were not compared)", GRAY)
         out()
@@ -191,13 +191,13 @@ def jv_folder_q(orig, t, scope, explicit_dir):
     m = re.search(r"\b(bigger|larger|greater|over|above|more than|heavier than|piu di|più di|oltre|sopra|maggiore di|"
                   r"smaller|less than|under|below|lighter than|meno di|sotto|minore di)\s+(?:than\s+)?(\d+(?:[.,]\d+)?\s*(?:bytes?|kb|mb|gb|tb|b))\b", t)
     if m:
-        limit = jv_size_of(m.group(2))
+        limit = pt_size_of(m.group(2))
         bigger = m.group(1) in ("bigger", "larger", "greater", "over", "above", "more than", "heavier than", "piu di", "più di",
                                 "oltre", "sopra", "maggiore di")
-        files, capped = jv_walk(base, recurse)
+        files, capped = pt_walk(base, recurse)
         rows = sorted([r for r in files if (r[1] > limit if bigger else r[1] < limit)], key=lambda r: -r[1])
-        jarvis_say(f"{len(rows):,} file(s) {'over' if bigger else 'under'} {human(limit)} in {scope_txt}, sir.")
-        jv_rows(rows, base)
+        phetarc_say(f"{len(rows):,} file(s) {'over' if bigger else 'under'} {human(limit)} in {scope_txt}, sir.")
+        pt_rows(rows, base)
         CONTESTO["jlist"] = [r[0] for r in rows[:200]]
         return True
 
@@ -222,10 +222,10 @@ def jv_folder_q(orig, t, scope, explicit_dir):
         elif h(r"\brecent\w*\b", r"\bnew files\b"):
             mt, label, vague = now - 7 * 86400, "in the last 7 days", True
     if mt is not None and (not vague or h(r"\bfiles?\b", r"\bwhat\b", r"\bwhich\b", r"\bshow\b", r"\blist\b", r"\bquali\b", r"\bcosa\b")):
-        files, capped = jv_walk(base, recurse)
+        files, capped = pt_walk(base, recurse)
         rows = sorted([r for r in files if r[2] >= mt], key=lambda r: -r[2])
-        jarvis_say(f"{len(rows):,} file(s) touched {label} in {scope_txt}, sir.")
-        jv_rows(rows, base)
+        phetarc_say(f"{len(rows):,} file(s) touched {label} in {scope_txt}, sir.")
+        pt_rows(rows, base)
         CONTESTO["jlist"] = [r[0] for r in rows[:200]]
         return True
 
@@ -243,28 +243,28 @@ def jv_folder_q(orig, t, scope, explicit_dir):
                         pass
                 if not recurse:
                     break
-            jarvis_say(f"{len(res):,} empty folder(s) in {scope_txt}, sir.")
+            phetarc_say(f"{len(res):,} empty folder(s) in {scope_txt}, sir.")
             for p in res[:25]:
-                out(f"  {jv_rel(p, base)}")
+                out(f"  {pt_rel(p, base)}")
             out()
         else:
-            files, capped = jv_walk(base, recurse)
+            files, capped = pt_walk(base, recurse)
             rows = [r for r in files if r[1] == 0]
-            jarvis_say(f"{len(rows):,} empty (0-byte) file(s) in {scope_txt}, sir.")
-            jv_rows(rows, base)
+            phetarc_say(f"{len(rows):,} empty (0-byte) file(s) in {scope_txt}, sir.")
+            pt_rows(rows, base)
             CONTESTO["jlist"] = [r[0] for r in rows[:200]]
         return True
 
     # breakdown by extension
     if h(r"\bby (?:extension|type)\b", r"\bfile types?\b", r"\bwhat kinds? of files\b", r"\bwhich extensions\b", r"\btipi di file\b",
          r"\bper estensione\b", r"\bbreakdown\b", r"\bextensions?\b"):
-        files, capped = jv_walk(base, recurse)
+        files, capped = pt_walk(base, recurse)
         agg = {}
         for p, sz, _ in files:
             e = os.path.splitext(p)[1].lower() or "(none)"
             c, s = agg.get(e, (0, 0))
             agg[e] = (c + 1, s + sz)
-        jarvis_say(f"{len(files):,} file(s) in {scope_txt}, sir, by type:")
+        phetarc_say(f"{len(files):,} file(s) in {scope_txt}, sir, by type:")
         for e, (c, s) in sorted(agg.items(), key=lambda kv: -kv[1][0])[:15]:
             out(f"  {e.ljust(10)} {str(c).rjust(7)} file(s)  {human(s).rjust(12)}")
         if len(agg) > 15:
@@ -291,21 +291,21 @@ def jv_folder_q(orig, t, scope, explicit_dir):
                 for d in subs:
                     sized.append((d,) + count_folder(d)[:3])
             except KeyboardInterrupt:
-                jarvis_say("Stopped, sir. The list is partial.")
+                phetarc_say("Stopped, sir. The list is partial.")
             small = w in ("smallest", "lightest", "più piccol", "più piccolo")
             sized.sort(key=lambda r: r[3], reverse=small)
             if not sized:
-                jarvis_say("There are no sub-folders here, sir.")
+                phetarc_say("There are no sub-folders here, sir.")
                 return True
-            jarvis_say(f"{'Smallest' if small else 'Biggest'} sub-folders of {where}, sir:")
+            phetarc_say(f"{'Smallest' if small else 'Biggest'} sub-folders of {where}, sir:")
             for d, nf, nd, sz in (sized if small else sized[:n])[:n]:
-                out(f"  {human(sz).rjust(11)}  {nf:,} file(s)  {jv_rel(d, base)}")
+                out(f"  {human(sz).rjust(11)}  {nf:,} file(s)  {pt_rel(d, base)}")
             out()
             CONTESTO["jlist"] = [r[0] for r in sized[:n]]
             return True
-        files, capped = jv_walk(base, recurse)
+        files, capped = pt_walk(base, recurse)
         if not files:
-            jarvis_say(f"There are no files in {scope_txt}, sir.")
+            phetarc_say(f"There are no files in {scope_txt}, sir.")
             return True
         if re.match(r"(biggest|largest|heaviest|più grand|piu grand|più pesant)", w):
             rows, what = sorted(files, key=lambda r: -r[1]), "Biggest"
@@ -316,10 +316,10 @@ def jv_folder_q(orig, t, scope, explicit_dir):
         else:
             rows, what = sorted(files, key=lambda r: -r[2]), "Newest"
         top = rows[0]
-        jarvis_say(f"{what}: {jv_rel(top[0], base)}, {human(top[1])}, {datetime.fromtimestamp(top[2]).strftime('%d/%m/%Y %H:%M')}"
+        phetarc_say(f"{what}: {pt_rel(top[0], base)}, {human(top[1])}, {datetime.fromtimestamp(top[2]).strftime('%d/%m/%Y %H:%M')}"
                    f" (out of {len(files):,} file(s) in {scope_txt}).")
         if n > 1:
-            jv_rows(rows[:n], base, n)
+            pt_rows(rows[:n], base, n)
         CONTESTO["jlist"] = [r[0] for r in rows[:max(n, 5)]]
         return True
 
@@ -331,12 +331,12 @@ def jv_folder_q(orig, t, scope, explicit_dir):
         try:
             names = os.listdir(base)
         except OSError as e:
-            jarvis_say(f"I can't read {where}, sir ({e.strerror}).")
+            phetarc_say(f"I can't read {where}, sir ({e.strerror}).")
             return True
         nf = sum(1 for n in names if os.path.isfile(os.path.join(base, n)))
         nd = sum(1 for n in names if os.path.isdir(os.path.join(base, n)))
         files, dirs, size, capped = count_folder(base)
-        jarvis_say(f"{where.capitalize()} holds {nf:,} file(s) and {nd:,} folder(s) directly. Counting everything below: "
+        phetarc_say(f"{where.capitalize()} holds {nf:,} file(s) and {nd:,} folder(s) directly. Counting everything below: "
                    f"{files:,}{'+' if capped else ''} file(s) in {dirs:,} folder(s), {human(size)} in total.")
         return True
 
@@ -344,7 +344,7 @@ def jv_folder_q(orig, t, scope, explicit_dir):
     if h(r"\b(?:how big|how large|how much (?:space|disk)|total size|size of|weigh|weighs|quanto pesa|quanto spazio|dimensione|peso)\b") \
             and (explicit_dir or h(r"\b(?:folder|director\w+|cartella|here|qui)\b")):
         files, dirs, size, capped = count_folder(base)
-        jarvis_say(f"{where.capitalize()} weighs {human(size)}{'+' if capped else ''}: {files:,} file(s) in {dirs:,} folder(s), sir.")
+        phetarc_say(f"{where.capitalize()} weighs {human(size)}{'+' if capped else ''}: {files:,} file(s) in {dirs:,} folder(s), sir.")
         return True
 
     if h(r"\bhidden\b", r"\bnascost\w+\b") and h(r"\bfiles?\b", r"\bfolders?\b", r"\bwhat\b", r"\bshow\b"):
@@ -352,7 +352,7 @@ def jv_folder_q(orig, t, scope, explicit_dir):
             hid = [n for n in os.listdir(base) if nascosto(os.path.join(base, n), n)]
         except OSError:
             hid = []
-        jarvis_say(f"{len(hid)} hidden item(s) in {where}, sir." + (":" if hid else ""))
+        phetarc_say(f"{len(hid)} hidden item(s) in {where}, sir." + (":" if hid else ""))
         for n in sorted(hid, key=str.lower)[:30]:
             out(f"  {safe(n)}")
         out()
@@ -360,38 +360,38 @@ def jv_folder_q(orig, t, scope, explicit_dir):
     return False
 
 
-def jv_needs_file(t):
+def pt_needs_file(t):
     """Questions that only make sense about one file, asked when no file is known."""
     return bool(re.search(r"\bhow many (?:lines?|words?|characters?|chars?|righe|parole|caratteri)\b|\b(?:first|last|top|head|tail|primi|ultim[ei])"
                           r"\s+\d*\s*(?:lines?|righe)\b|\bencoding\b|\bdimensions?\b|\bhow many pages\b|\bhex(?:dump)?\b|\bcolumns? of\b"
                           r"|\bwhich (?:keys|tables)\b|\bwhat game is\b", t))
 
 
-def _jv_deep(orig, t, sel):
-    if jv_selection(orig, t, sel) or jv_open_request(orig, t, sel) or jv_navigate(orig, t):
+def _pt_deep(orig, t, sel):
+    if pt_selection(orig, t, sel) or pt_open_request(orig, t, sel) or pt_navigate(orig, t):
         return True
-    if jv_examples(t) or jv_global(t):
+    if pt_examples(t) or pt_global(t):
         return True
-    path, explicit = jv_target(orig, t, sel)
+    path, explicit = pt_target(orig, t, sel)
     if not explicit:
-        missing = [k for k in jv_filename_tokens(orig) if not os.path.exists(os.path.expanduser(k))
+        missing = [k for k in pt_filename_tokens(orig) if not os.path.exists(os.path.expanduser(k))
                    and not (k.lower() == GM_FILE and re.match(r"(?:find|search|locate|where|trova|cerca|dov)", t))]
         if missing:
-            jarvis_say(f"I can't find '{safe(missing[0])}', sir: not in this folder nor in the three levels below it.")
+            phetarc_say(f"I can't find '{safe(missing[0])}', sir: not in this folder nor in the three levels below it.")
             close = difflib.get_close_matches(missing[0].lower(), [n.lower() for n in os.listdir(".")], n=3, cutoff=0.5)
             if close:
-                jarvis_say("Did you mean: " + ", ".join(safe(n) for n in close) + "?")
+                phetarc_say("Did you mean: " + ", ".join(safe(n) for n in close) + "?")
             return True
     if path is None:
-        if jv_needs_file(t):
-            jarvis_say("Which file, sir? Say 'open <file>' first, or name it in the question.")
+        if pt_needs_file(t):
+            phetarc_say("Which file, sir? Say 'open <file>' first, or name it in the question.")
             show_file_choices()
             return True
-        return jv_folder_q(orig, t, ".", False)
+        return pt_folder_q(orig, t, ".", False)
     if os.path.isfile(path):
-        if jv_file_q(orig, t, path, explicit):
+        if pt_file_q(orig, t, path, explicit):
             return True
-        if jv_folder_q(orig, t, ".", False):
+        if pt_folder_q(orig, t, ".", False):
             return True
         if explicit:                                        # a named file with a generic request
             if re.search(r"\b(?:describe|summar\w*|overview|riassum\w*|panoramica|everything about|tutto su)\b", t):
@@ -408,24 +408,24 @@ def _jv_deep(orig, t, sel):
                 extract_port([path])
                 return True
         return False
-    return jv_folder_q(orig, t, path, True)                 # an explicit folder
+    return pt_folder_q(orig, t, path, True)                 # an explicit folder
 
 
-def jv_deep(orig, t, sel):
+def pt_deep(orig, t, sel):
     """Entry point of the deep layer; never lets an unexpected error kill the shell."""
     try:
-        return _jv_deep(orig, t, sel)
+        return _pt_deep(orig, t, sel)
     except KeyboardInterrupt:
         out()
-        jarvis_say("Stopped, sir.")
+        phetarc_say("Stopped, sir.")
         return True
     except Exception as e:
-        jarvis_say(f"I ran into trouble with that, sir: {safe(e)}")
+        phetarc_say(f"I ran into trouble with that, sir: {safe(e)}")
         return True
 
 
-# the word 'jarvis' on its own (not inside jarvis.py, jarvis_update, a path...)
-JV_NAMED_RE = r"(?<![\w./\\-])jarvis(?![\w/\\-]|\.\w)"
-JV_NOT_NAMED_CMDS = ("jarvis", "implement", "implement-jarvis", "maintenance", "help", "get-help", "man", "exit", "quit")
+# the word 'cobra' on its own (not inside cobra.py, phetarc_update, a path...)
+PT_NAMED_RE = r"(?<![\w./\\-])cobra(?![\w/\\-]|\.\w)"
+PT_NOT_NAMED_CMDS = ("cobra", "implement", "implement-cobra", "maintenance", "help", "get-help", "man", "exit", "quit")
 
 

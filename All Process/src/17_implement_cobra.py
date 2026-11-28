@@ -1,23 +1,23 @@
-# ---------------- implement jarvis ----------------
-@cmdlet("Implement", "Implement-Jarvis", group="Assistant", usage="""implement jarvis                      update myself: maintenance build with real data from this PC (or the file waiting in jarvis_update/incoming/)
-implement jarvis <file.py>           install that file as the new Jarvis
-implement jarvis <https://...> -Sha256 <hash>    download it (the hash is REQUIRED), then install
-implement jarvis -Dry                run all the checks, install nothing
-implement jarvis -Maintenance        ignore jarvis_update/incoming/ and build the maintenance update
+# ---------------- implement cobra ----------------
+@cmdlet("Implement", "Implement-Cobra", group="Assistant", usage="""implement cobra                      update myself: maintenance build with real data from this PC (or the file waiting in phetarc_update/incoming/)
+implement cobra <file.py>           install that file as the new Phetarc
+implement cobra <https://...> -Sha256 <hash>    download it (the hash is REQUIRED), then install
+implement cobra -Dry                run all the checks, install nothing
+implement cobra -Maintenance        ignore phetarc_update/incoming/ and build the maintenance update
 The 9 checks: valid source, checksum, syntax, data block, security scan, updater code intact,
 every command of today still present, start test in a throw-away folder, start speed.
-All passed: the old file is copied to jarvis_update/backups/, the new one is installed (automatic
-rollback on any trouble) and Jarvis restarts. One failed: nothing is installed, then type  delete
+All passed: the old file is copied to phetarc_update/backups/, the new one is installed (automatic
+rollback on any trouble) and Phetarc restarts. One failed: nothing is installed, then type  delete
 within 10 seconds to discard it and keep this window; no answer = this session closes, the update goes
-to jarvis_update/rejected/ and a fresh Jarvis opens.
+to phetarc_update/rejected/ and a fresh Phetarc opens.
 Downloads: https only (also after redirects), TLS 1.2+, and always with -Sha256. The start test runs isolated
 (python -I) with a cleaned environment. A file that changes after the checks is refused at install time.
 (Only install updates from sources you trust: the scan catches mistakes, not deliberately hostile code.)""")
-def jv_upd_cmd(args):
-    """Update Jarvis itself: 9 safety checks, backup, automatic rollback."""
+def pt_upd_cmd(args):
+    """Update Phetarc itself: 9 safety checks, backup, automatic rollback."""
     args = list(args)
-    usage = "Usage: implement jarvis [<file.py> | <https://...> -Sha256 <hash>] [-Dry] [-Maintenance]"
-    if not args or args[0].lower() != "jarvis":
+    usage = "Usage: implement cobra [<file.py> | <https://...> -Sha256 <hash>] [-Dry] [-Maintenance]"
+    if not args or args[0].lower() != "cobra":
         out(usage, YELLOW)
         out()
         return
@@ -66,7 +66,7 @@ def jv_upd_cmd(args):
         try:
             if is_url:
                 label = src
-                work = jv_upd_stage(jv_upd_fetch(src), src.rsplit("/", 1)[-1] or "download.py")
+                work = pt_upd_stage(pt_upd_fetch(src), src.rsplit("/", 1)[-1] or "download.py")
             elif src:
                 path = os.path.expanduser(src)
                 if not os.path.isfile(path):
@@ -74,80 +74,80 @@ def jv_upd_cmd(args):
                     out()
                     return
                 with open(path, "rb") as f:
-                    raw = f.read(JV_UPD_MAX_BYTES + 1)
+                    raw = f.read(PT_UPD_MAX_BYTES + 1)
                 label = os.path.abspath(path)
                 if not label.lower().endswith(".py"):
                     out("An update must be a .py file. Nothing was done.", RED)
                     out()
                     return
-                if os.path.dirname(label) == os.path.join(jv_upd_dir(), "incoming"):
+                if os.path.dirname(label) == os.path.join(pt_upd_dir(), "incoming"):
                     incoming = label
-                work = jv_upd_stage(raw, path)
+                work = pt_upd_stage(raw, path)
             else:
-                inc = os.path.join(jv_upd_dir(), "incoming")
+                inc = os.path.join(pt_upd_dir(), "incoming")
                 waiting = sorted((os.path.join(inc, n) for n in os.listdir(inc) if n.lower().endswith(".py")),
                                  key=os.path.getmtime) if (not force_m and os.path.isdir(inc)) else []
                 if waiting:
                     incoming = waiting[0]
-                    label = incoming + "  (waiting in jarvis_update/incoming/)"
+                    label = incoming + "  (waiting in phetarc_update/incoming/)"
                     with open(incoming, "rb") as f:
-                        work = jv_upd_stage(f.read(JV_UPD_MAX_BYTES + 1), incoming)
+                        work = pt_upd_stage(f.read(PT_UPD_MAX_BYTES + 1), incoming)
                 else:
-                    err, cur_data = jv_upd_data_block(cur_src)
+                    err, cur_data = pt_upd_data_block(cur_src)
                     if err:
                         out(f"I cannot build the maintenance update: {err}.", RED)
                         out()
                         return
                     out("Collecting real data from this PC for a maintenance update...", GRAY)
-                    raw, note = jv_upd_build_maintenance(cur_src, cur_data)
+                    raw, note = pt_upd_build_maintenance(cur_src, cur_data)
                     if raw is None:
-                        jarvis_say(f"Nothing to update, sir: {note}.")
+                        phetarc_say(f"Nothing to update, sir: {note}.")
                         out()
                         return
                     label = f"maintenance build ({note})"
-                    work = jv_upd_stage(raw, "maintenance.py")
+                    work = pt_upd_stage(raw, "maintenance.py")
         except (OSError, ValueError) as e:
             out(f"Cannot get the update: {e}. Nothing was done.", RED)
             out()
             return
-        pin = jv_upd_sha_of(work)
+        pin = pt_upd_sha_of(work)
         out()
-        jv_upd_box("SECURITY GATE // PATCH VERIFICATION")
-        out(f"[*] source : {safe(label)}", JV_SEC_D)
-        out(f"[*] running the {len(JV_UPD_PHASES)} safety checks (a single failure blocks the patch)", JV_SEC_D)
-        ok, phase, why = jv_upd_check(work, sha, pin)
+        pt_upd_box("SECURITY GATE // PATCH VERIFICATION")
+        out(f"[*] source : {safe(label)}", PT_SEC_D)
+        out(f"[*] running the {len(PT_UPD_PHASES)} safety checks (a single failure blocks the patch)", PT_SEC_D)
+        ok, phase, why = pt_upd_check(work, sha, pin)
         if not ok:
             if dry:
                 out(f"Dry run: this update would be REFUSED at '{phase}'. Nothing was installed.", RED)
                 out()
                 return
-            jv_upd_countdown(work, incoming, f"check '{phase}' failed: {why}")
+            pt_upd_countdown(work, incoming, f"check '{phase}' failed: {why}")
             work = None
             return
         if dry:
-            out(f"[+] PATCH VERIFIED {len(JV_UPD_PHASES)}/{len(JV_UPD_PHASES)} gates passed", JV_SEC_G)
-            out(f"Dry run: all {len(JV_UPD_PHASES)} checks passed. Nothing was installed.", GREEN)
+            out(f"[+] PATCH VERIFIED {len(PT_UPD_PHASES)}/{len(PT_UPD_PHASES)} gates passed", PT_SEC_G)
+            out(f"Dry run: all {len(PT_UPD_PHASES)} checks passed. Nothing was installed.", GREEN)
             out()
             return
         try:
-            backup = jv_upd_install(work, pin)
+            backup = pt_upd_install(work, pin)
         except OSError as e:
-            jv_upd_log(f"INSTALL FAILED, rolled back: {e}")
+            pt_upd_log(f"INSTALL FAILED, rolled back: {e}")
             out(f"The installation failed and the old version is back in place: {e}", RED)
             out()
             return
-        jv_upd_log(f"INSTALLED {label}; backup {backup}")
-        jv_upd_save_report(label, backup)
-        jv_upd_discard(work, incoming)
+        pt_upd_log(f"INSTALLED {label}; backup {backup}")
+        pt_upd_save_report(label, backup)
+        pt_upd_discard(work, incoming)
         work = None
         out()
-        out(f"[+] PATCH VERIFIED {len(JV_UPD_PHASES)}/{len(JV_UPD_PHASES)} gates passed", JV_SEC_G)
+        out(f"[+] PATCH VERIFIED {len(PT_UPD_PHASES)}/{len(PT_UPD_PHASES)} gates passed", PT_SEC_G)
         out("All checks passed. The new version is installed.", GREEN)
         out(f"Backup of the old version: {safe(backup)}", GRAY)
-        out("Restarting Jarvis with the new version...", GRAY)
-        jv_upd_restart(False)
+        out("Restarting Phetarc with the new version...", GRAY)
+        pt_upd_restart(False)
     finally:
         if work:
-            jv_upd_discard(work)
+            pt_upd_discard(work)
 
 

@@ -1,42 +1,42 @@
-# ---------------- several things in ONE sentence: 'jarvis open chrome then gmail on account anna' ----------------
-# Splits the sentence into steps and hands each one to the browser mode above (jv_launch_browser), so every safety
+# ---------------- several things in ONE sentence: 'cobra open chrome then gmail on account anna' ----------------
+# Splits the sentence into steps and hands each one to the browser mode above (pt_launch_browser), so every safety
 # rule stays there: only https pages, only while online, never files. All steps are checked BEFORE anything opens.
-JV_CHAIN_SPLIT = re.compile(r"\s*,?\s*\b(?:and then|and after that|then|after that|afterwards|next|e poi|e dopo|e quindi|poi|dopo|quindi)\b\s*"
+PT_CHAIN_SPLIT = re.compile(r"\s*,?\s*\b(?:and then|and after that|then|after that|afterwards|next|e poi|e dopo|e quindi|poi|dopo|quindi)\b\s*"
                             r"|\s+(?:and|e)\s+(?=(?:open|apri|search|cerca|go to|vai|launch|start|avvia)\b)", re.I)
-JV_CHAIN_ACCT = re.compile(r"\s+(?:(?:on|with|using|in|into|su|con|nel|nell'|sul|sull')\s+)?(?:the\s+|my\s+|il\s+|l')?"
+PT_CHAIN_ACCT = re.compile(r"\s+(?:(?:on|with|using|in|into|su|con|nel|nell'|sul|sull')\s+)?(?:the\s+|my\s+|il\s+|l')?"
                            r"(?:account|profile|profilo)\s+(?:named\s+|called\s+|di\s+|of\s+|chiamato\s+)?(.+)$", re.I)
-JV_CHAIN_VERB = r"(?:open|launch|start|apri|avvia|lancia|go to|vai su|vai a|visit|switch to|use|usa)"
+PT_CHAIN_VERB = r"(?:open|launch|start|apri|avvia|lancia|go to|vai su|vai a|visit|switch to|use|usa)"
 
 
-def jv_chain_known(piece):
-    x = re.sub(r"^" + JV_CHAIN_VERB + r"\s+", "", piece.strip().lower())
+def pt_chain_known(piece):
+    x = re.sub(r"^" + PT_CHAIN_VERB + r"\s+", "", piece.strip().lower())
     x = re.sub(r"^(?:the|my|il|la|lo|i|le|mio|mia)\s+", "", x)
-    return x in JV_LAUNCH_SITES or x in JV_LAUNCH_SITE_ALIASES
+    return x in PT_LAUNCH_SITES or x in PT_LAUNCH_SITE_ALIASES
 
 
-def jv_chain(orig, t):
-    """'jarvis open chrome then gmail on account anna', 'open chrome, gmail and canva', 'apri chrome poi youtube lofi':
-    several browser steps in one sentence. Needs 'jarvis be online'. Returns False when it is not such a sentence."""
-    br = CONTESTO.get("jv_browser")
-    if not (CONTESTO.get("jv_named") or br):
+def pt_chain(orig, t):
+    """'cobra open chrome then gmail on account anna', 'open chrome, gmail and canva', 'apri chrome poi youtube lofi':
+    several browser steps in one sentence. Needs 'cobra be online'. Returns False when it is not such a sentence."""
+    br = CONTESTO.get("pt_browser")
+    if not (CONTESTO.get("pt_named") or br):
         return False
     s = re.sub(r"[\s.,;:!?]+$", "", t.strip())
     s = re.sub(r"^(?:please|pls|per favore|ok|then|poi)[,\s]+", "", s)
     s = re.sub(r"^(?:can|could|would) you(?: please)?\s+|^(?:puoi|potresti)\s+", "", s)
-    parts = [x.strip(" ,;") for x in JV_CHAIN_SPLIT.split(s) if x and x.strip(" ,;")]
+    parts = [x.strip(" ,;") for x in PT_CHAIN_SPLIT.split(s) if x and x.strip(" ,;")]
     if len(parts) < 2:
         return False
-    chrome_re = re.compile(r"^(?:" + JV_CHAIN_VERB + r"\s+)?(?:google\s+)?chrome$", re.I)
+    chrome_re = re.compile(r"^(?:" + PT_CHAIN_VERB + r"\s+)?(?:google\s+)?chrome$", re.I)
     items, started = [], bool(br)                     # ("chrome", account) / ("site", phrase, account)
     layout = None
     for i, p in enumerate(parts):
         acct = None
-        p, lay1 = jv_launch_layout_strip(p)
-        m = JV_CHAIN_ACCT.search(p)
+        p, lay1 = pt_launch_layout_strip(p)
+        m = PT_CHAIN_ACCT.search(p)
         if m:
             acct = re.split(r"\s+(?:and|e)\s+", m.group(1).strip(), 1)[0].strip(" \"'`")
             p = p[:m.start()].strip()
-            p, lay2 = jv_launch_layout_strip(p)
+            p, lay2 = pt_launch_layout_strip(p)
             lay1 = lay1 or lay2
         layout = lay1 or layout
         if not p:
@@ -49,50 +49,50 @@ def jv_chain(orig, t):
             return False                              # the sentence does not begin with Chrome: not for me
         pieces = [p]
         sp = re.split(r"\s+(?:and|e)\s+", p)
-        if len(sp) > 1 and all(jv_chain_known(x) for x in sp):
+        if len(sp) > 1 and all(pt_chain_known(x) for x in sp):
             pieces = sp
         for piece in pieces:
             piece = piece.strip()
             if re.match(r"(?:search|google|cerca|cercami|look up)\b", piece):
                 phrase, rest = piece, piece
             else:
-                rest = re.sub(r"^" + JV_CHAIN_VERB + r"\s+", "", piece).strip()
+                rest = re.sub(r"^" + PT_CHAIN_VERB + r"\s+", "", piece).strip()
                 phrase = "open " + rest
             low = rest.lower()
             ext = low.rsplit(".", 1)[-1] if re.fullmatch(r"[^\s/]+\.[a-z0-9]{1,6}", low) else ""
-            if (not rest or ext in JV_LAUNCH_FILE_EXT or os.path.exists(rest) or re.search(r"[\\/]", low) and not low.startswith("http")
+            if (not rest or ext in PT_LAUNCH_FILE_EXT or os.path.exists(rest) or re.search(r"[\\/]", low) and not low.startswith("http")
                     or re.fullmatch(r"(?:it|this|that|them|\d{1,3})", low)):
                 return False                          # a file or a number of an old list: not a web page
             items.append(("site", phrase.lower(), acct))
     if not any(x[0] == "site" for x in items):
         return False
-    CONTESTO["jv_nostore"] = True                     # 'again' must not reopen all the pages
-    if not CONTESTO.get("jv_online"):
-        jarvis_say("I only open Chrome and web pages while I'm online, sir. Say 'jarvis be online' first, then tell me again.")
+    CONTESTO["pt_nostore"] = True                     # 'again' must not reopen all the pages
+    if not CONTESTO.get("pt_online"):
+        phetarc_say("I only open Chrome and web pages while I'm online, sir. Say 'cobra be online' first, then tell me again.")
         return True
-    if not CONTESTO.get("jv_launch_dry") and not jv_launch_chrome_path():
-        jarvis_say("I can't find Chrome on this PC, sir. Is it installed?")
+    if not CONTESTO.get("pt_launch_dry") and not pt_launch_chrome_path():
+        phetarc_say("I can't find Chrome on this PC, sir. Is it installed?")
         return True
     for x in items:                                   # every step is checked BEFORE anything opens
         if x[0] == "site":
-            url, why = jv_launch_web_target(x[1].split(" ", 1)[1] if x[1].startswith("open ") else x[1])
-            if not url or not jv_launch_url_ok(url):
-                jarvis_say(why if not url else "I won't open that address, sir.")
+            url, why = pt_launch_web_target(x[1].split(" ", 1)[1] if x[1].startswith("open ") else x[1])
+            if not url or not pt_launch_url_ok(url):
+                phetarc_say(why if not url else "I won't open that address, sir.")
                 return True
     queries = [x[-1] for x in items if x[-1]]
-    profs = jv_launch_chrome_profiles() if queries else []
+    profs = pt_launch_chrome_profiles() if queries else []
     found = {}
     for q in dict.fromkeys(queries):
         if not profs:
-            jarvis_say("I can't see any Chrome accounts, sir (Chrome keeps the list in its 'Local State' file). "
+            phetarc_say("I can't see any Chrome accounts, sir (Chrome keeps the list in its 'Local State' file). "
                        "Open Chrome once and sign in. Nothing was opened.")
             return True
-        hits = jv_launch_profile_match(q, profs)
+        hits = pt_launch_profile_match(q, profs)
         if not hits:
-            jarvis_say(f"No Chrome account matches '{safe(q)}', sir. Say 'open chrome account' to see the list. Nothing was opened.")
+            phetarc_say(f"No Chrome account matches '{safe(q)}', sir. Say 'open chrome account' to see the list. Nothing was opened.")
             return True
         if len(hits) > 1:
-            jarvis_say(f"'{safe(q)}' fits more than one account, sir; say the number or the full name. Nothing was opened.")
+            phetarc_say(f"'{safe(q)}' fits more than one account, sir; say the number or the full name. Nothing was opened.")
             for k, pr in enumerate(profs, 1):
                 if pr in hits:
                     out(f"  [{k}] {safe(pr['name'])}" + (f"  <{safe(pr['email'])}>" if pr["email"] else ""))
@@ -103,34 +103,34 @@ def jv_chain(orig, t):
     if queries:                                       # one account named anywhere in the sentence is the starting one
         cur, label = found[queries[0]]["dir"], found[queries[0]]["name"]
     nsites = sum(1 for x in items if x[0] == "site")
-    jarvis_say(f"On it, sir: {nsites} page(s) in one go" + (f", account '{safe(label)}'" if label else "") + ".")
+    phetarc_say(f"On it, sir: {nsites} page(s) in one go" + (f", account '{safe(label)}'" if label else "") + ".")
     if layout:
-        CONTESTO["jv_chrome_layout"] = layout
-    CONTESTO["jv_browser"] = {"profile": cur, "label": label}
+        CONTESTO["pt_chrome_layout"] = layout
+    CONTESTO["pt_browser"] = {"profile": cur, "label": label}
     for x in items:
         if x[-1]:
             cur, label = found[x[-1]]["dir"], found[x[-1]]["name"]
-        CONTESTO["jv_browser"] = {"profile": cur, "label": label}
+        CONTESTO["pt_browser"] = {"profile": cur, "label": label}
         if x[0] == "site":
-            jv_launch_browser(x[1], x[1])
-            if not CONTESTO.get("jv_launch_dry"):
+            pt_launch_browser(x[1], x[1])
+            if not CONTESTO.get("pt_launch_dry"):
                 time.sleep(0.7)                       # let Chrome take the pages in order
-    jarvis_say("Done, sir. Chrome mode stays on: say 'close chrome mode' when you are finished.")
+    phetarc_say("Done, sir. Chrome mode stays on: say 'close chrome mode' when you are finished.")
     return True
 
 
-def jv_interpret_core(texto):
+def pt_interpret_core(texto):
     """Map a plain-language request (English or Italian) to a read-only command.
     Returns True if it understood and handled the request."""
-    # the word 'jarvis' counts anywhere in the sentence ('apri cry of fear jarvis', 'ehi jarvis apri ...')
-    CONTESTO["jv_named"] = bool(re.search(JV_NAMED_RE, texto, re.I)) or bool(CONTESTO.get("jv_cmd"))
-    CONTESTO["jv_said_name"] = bool(re.search(JV_NAMED_RE, texto, re.I))
-    orig = re.sub(r"^(?:(?:hey|ok|okay|hi|hello|ciao|ehi|ehy)[,\s]+)?jarvis\b[,:!\s]*", "",
+    # the word 'cobra' counts anywhere in the sentence ('apri cry of fear cobra', 'ehi cobra apri ...')
+    CONTESTO["pt_named"] = bool(re.search(PT_NAMED_RE, texto, re.I)) or bool(CONTESTO.get("pt_cmd"))
+    CONTESTO["pt_said_name"] = bool(re.search(PT_NAMED_RE, texto, re.I))
+    orig = re.sub(r"^(?:(?:hey|ok|okay|hi|hello|ciao|ehi|ehy)[,\s]+)?cobra\b[,:!\s]*", "",
                   texto.strip(), flags=re.I)
-    orig = re.sub(JV_NAMED_RE, " ", orig, flags=re.I)
+    orig = re.sub(PT_NAMED_RE, " ", orig, flags=re.I)
     orig = re.sub(r"\s{2,}", " ", orig).strip(" ,;:")
     orig = orig.strip().rstrip("?!. ").strip()
-    orig = jv_unwrap(orig)
+    orig = pt_unwrap(orig)
     t = orig.lower()
     sel = CONTESTO.get("file")
 
@@ -139,64 +139,64 @@ def jv_interpret_core(texto):
 
     if t == "" or t in ("hello", "hi", "hey", "ciao", "salve", "buongiorno", "buonasera",
                         "good morning", "good afternoon", "good evening"):
-        jarvis_say(f"{part_of_day()}, sir. At your service.")
-        jarvis_status("Current status")
+        phetarc_say(f"{part_of_day()}, sir. At your service.")
+        phetarc_status("Current status")
         return True
 
-    if jv_online_cmd(orig, t):          # 'jarvis be online' (animation), 'jarvis go offline'
+    if pt_online_cmd(orig, t):          # 'cobra be online' (animation), 'cobra go offline'
         return True
-    if jv_voice_nl(t):                  # 'jarvis voice on', 'voce off', 'jarvis be quiet'
+    if pt_voice_nl(t):                  # 'cobra voice on', 'voce off', 'cobra be quiet'
         return True
-    if jv_launch_nl(orig):              # 'jarvis launch <script or program>' (only when that path exists)
+    if pt_launch_nl(orig):              # 'cobra launch <script or program>' (only when that path exists)
         return True
-    if jv_news_cmd(orig, t):            # 'jarvis news' / 'jarvis news war': latest stories in parts, with ASCII photos
+    if pt_news_cmd(orig, t):            # 'cobra news' / 'cobra news war': latest stories in parts, with ASCII photos
         return True
-    if jv_research_cmd(orig, t, sel):   # 'jarvis cerca <topic>' / 'jarvis research <topic>' while online
+    if pt_research_cmd(orig, t, sel):   # 'cobra cerca <topic>' / 'cobra research <topic>' while online
         return True
-    if CONTESTO.get("jv_named") and jv_chat(orig, t):      # small talk: 'jarvis perfect', 'yo big jarvis'
+    if CONTESTO.get("pt_named") and pt_chat(orig, t):      # small talk: 'cobra perfect', 'yo big cobra'
         return True
     if sel and os.path.isfile(sel) and re.search(r"\b(?:export|extract key|extract\.key)\b|\b(?:save|make|create|generate|write|give me|get|download)\b.*\b(?:report|summary file)\b", t) \
             and not re.search(r"\.(?:txt|csv|json)\b", t):
-        extract_key([])                # 'jarvis export it', 'give me a report of this file'
+        extract_key([])                # 'cobra export it', 'give me a report of this file'
         return True
     if re.fullmatch(r"(?:what (?:did|didnt|do) (?:you|u) (?:not )?(?:understand|miss|catch)|what (?:didnt|did not) you (?:understand|catch)|"
                     r"(?:show|list|see) (?:the )?(?:unknown|missed|unrecognised|unrecognized|unhandled) (?:phrases|sentences|requests)|"
                     r"(?:unknown|missed) phrases|misses|what did you miss|what have you missed)", t.replace("'", "")):
-        jv_misses_show()
-        CONTESTO["jv_nostore"] = True
+        pt_misses_show()
+        CONTESTO["pt_nostore"] = True
         return True
-    if jv_is_maintenance(t):           # "go in maintenance", "test all the commands"...
-        jarvis_say("Entering maintenance mode, sir. I'm putting everything else on hold and testing every command.")
-        jv_upd_maintenance_cmd([])
+    if pt_is_maintenance(t):           # "go in maintenance", "test all the commands"...
+        phetarc_say("Entering maintenance mode, sir. I'm putting everything else on hold and testing every command.")
+        pt_upd_maintenance_cmd([])
         return True
-    if jv_chain(orig, t):              # several steps in one sentence: 'open chrome then gmail on account anna'
+    if pt_chain(orig, t):              # several steps in one sentence: 'open chrome then gmail on account anna'
         return True
-    if jv_launch_browser(orig, t):     # 'jarvis open chrome', then 'open email' / 'open canva' / 'open chrome account <name>'
+    if pt_launch_browser(orig, t):     # 'cobra open chrome', then 'open email' / 'open canva' / 'open chrome account <name>'
         return True
-    if jv_know(orig, t):               # maths, conversions, dates, glossary, commands, games
+    if pt_know(orig, t):               # maths, conversions, dates, glossary, commands, games
         return True
-    if jv_deep(orig, t, sel):          # specific questions about files/folders + opening files
+    if pt_deep(orig, t, sel):          # specific questions about files/folders + opening files
         return True
     if has("thank", "grazie"):
-        jarvis_say("My pleasure, sir.")
+        phetarc_say("My pleasure, sir.")
         return True
     if has("who are you", "chi sei", "your name"):
-        jarvis_say("I am JARVIS, your file assistant. I hunt corrupt files, locate the data.win of your "
+        phetarc_say("I am PHETARC, your file assistant. I hunt corrupt files, locate the data.win of your "
                    "games and report on memory and battery. I never modify, move or delete anything of yours. "
-                   "The only exceptions are updating myself (implement jarvis, with a backup) and "
-                   "starting a game when you say 'jarvis open <game>', or a program when you say 'launch <file>'.")
+                   "The only exceptions are updating myself (implement cobra, with a backup) and "
+                   "starting a game when you say 'cobra open <game>', or a program when you say 'launch <file>'.")
         return True
     if has("how are you", "come stai"):
-        jarvis_say("Operating at full capacity, sir. Thank you for asking.")
+        phetarc_say("Operating at full capacity, sir. Thank you for asking.")
         return True
     if has("status", "stato"):
-        jarvis_status()
+        phetarc_status()
         return True
     if has("help", "aiuto", "what can you do", "cosa sai fare", "commands", "comandi"):
         esegui("help")
         return True
     if has("goodbye", "bye", "quit", "arrivederci", "esci"):
-        jarvis_say("Goodbye, sir.")
+        phetarc_say("Goodbye, sir.")
         esegui("exit")
         return True
     if has("clear", "pulisci", "cls"):
@@ -232,8 +232,8 @@ def jv_interpret_core(texto):
             ack("Pulling the numbers for your selected file.")
             esegui("pluton.key -Watch 60" if has("watch", "monitor", "track", "misura", "measure") else "pluton.key")
         else:
-            jarvis_status("Here is the overall picture")
-            jarvis_say('Select a file ("select <file>" or cd "<file>") and I will break down its files, '
+            phetarc_status("Here is the overall picture")
+            phetarc_say('Select a file ("select <file>" or cd "<file>") and I will break down its files, '
                        "memory and battery use.")
         return True
 
@@ -257,42 +257,42 @@ def jv_interpret_core(texto):
     return False
 
 
-def jarvis_interpret(texto):
+def phetarc_interpret(texto):
     """Understand a plain-language request. Also: 'again' repeats the last one, and obvious typos of my own
     keywords are repaired when the first reading finds nothing."""
-    if len(texto) > JV_MAX_REQUEST:
-        jarvis_say(f"That request is {len(texto):,} characters long, sir. I read up to {JV_MAX_REQUEST:,}: please shorten it.")
+    if len(texto) > PT_MAX_REQUEST:
+        phetarc_say(f"That request is {len(texto):,} characters long, sir. I read up to {PT_MAX_REQUEST:,}: please shorten it.")
         return True
-    low = re.sub(JV_NAMED_RE, " ", texto, flags=re.I).lower()
+    low = re.sub(PT_NAMED_RE, " ", texto, flags=re.I).lower()
     mh = re.fullmatch(r"\W*(?:hack|hackera|hackerati|auto-?hack)\s+(?:yourself|your ?self|te stesso|tu stesso)"
                       r"(\s+(?:report only|no heal|dry))?\W*", low.strip())
     if mh:
-        jv_hack_yourself(heal=not mh.group(1))   # split-screen self-attack, verdict, then auto-heal
+        pt_hack_yourself(heal=not mh.group(1))   # split-screen self-attack, verdict, then auto-heal
         return True
-    words = [w for w in re.findall(r"[a-zà-ÿ']+", low) if w not in JV_FILLER]
+    words = [w for w in re.findall(r"[a-zà-ÿ']+", low) if w not in PT_FILLER]
     if words and len(words) <= 5 and re.fullmatch(
             r"(?:do (?:that|it|this) again|again|repeat(?: that| it)?|once more|one more time|ancora|di nuovo|"
             r"ripeti(?:lo)?|rifallo|fallo di nuovo|ancora una volta)", " ".join(words)):
-        last = CONTESTO.get("jv_last")
+        last = CONTESTO.get("pt_last")
         if not last:
-            jarvis_say("There is nothing to repeat yet, sir.")
+            phetarc_say("There is nothing to repeat yet, sir.")
             return True
-        jarvis_say(f"Repeating: {safe(last)}")
-        return jv_interpret_core(last)
-    CONTESTO["jv_nostore"] = False
-    r = jv_interpret_core(texto)
+        phetarc_say(f"Repeating: {safe(last)}")
+        return pt_interpret_core(last)
+    CONTESTO["pt_nostore"] = False
+    r = pt_interpret_core(texto)
     if not r:
-        fixed = jv_typofix(texto)
+        fixed = pt_typofix(texto)
         if fixed != texto:
-            r = jv_interpret_core(fixed)
+            r = pt_interpret_core(fixed)
             if r:
                 texto = fixed
-    if r and not CONTESTO.pop("jv_nostore", False):
-        CONTESTO["jv_last"] = texto
+    if r and not CONTESTO.pop("pt_nostore", False):
+        CONTESTO["pt_last"] = texto
     return r
 
 
-class JvSink:
+class PtSink:
     """Swallows everything a tested command prints (the self-audit reports, it does not echo)."""
     encoding = "utf-8"
     errors = "replace"
@@ -307,12 +307,12 @@ class JvSink:
         return False
 
 
-JV_MAX_REQUEST = 2000                          # nobody types more; refusing early also stops cheap slow-down attacks
-JV_HACK_ONCE = ("get-securitystatus",)         # ignores its arguments and runs a fixed, heavy check: one attack proves it
-JV_HACK_WHOLE_PC = ("denux.hunter",)          # with no target these scan the whole computer: not a bug, not attacked bare
-JV_HACK_SKIP = ("exit", "implement", "jarvis", "launch", "maintenance", "voice", "extract.key", "clear-host")
+PT_MAX_REQUEST = 2000                          # nobody types more; refusing early also stops cheap slow-down attacks
+PT_HACK_ONCE = ("get-securitystatus",)         # ignores its arguments and runs a fixed, heavy check: one attack proves it
+PT_HACK_WHOLE_PC = ("denux.hunter",)          # with no target these scan the whole computer: not a bug, not attacked bare
+PT_HACK_SKIP = ("exit", "implement", "cobra", "launch", "maintenance", "voice", "extract.key", "clear-host")
 # (family, payload): classic input attacks, thrown as plain text at read-only commands. Nothing here is executed as code.
-JV_HACK_PAYLOADS = (
+PT_HACK_PAYLOADS = (
     ("empty", ""), ("flag", "-force"), ("missing path", "nonexistent_zzz"), ("wildcard", "*"),
     ("wildcard", "?*[[]"), ("traversal", "../" * 30 + "zz_none"), ("traversal", "..\\" * 30 + "zz_none"),
     ("null byte", "\x00"), ("null byte", "a\x00b.txt"), ("terminal escape", "\x1b[2J\x1b[31m"),
@@ -326,19 +326,19 @@ JV_HACK_PAYLOADS = (
     ("deep nesting", "(" * 3000 + ")" * 3000), ("regex bomb", "a" * 3000 + "!"), ("regex bomb", "(" * 40 + "a" * 40),
     ("space flood", " " * 5000 + "x"), ("option flood", " ".join(["-x"] * 500)),
 )
-JV_HACK_PREFIXES = ("select ", "tell me about ", "how many lines in ", "what is ", "sha256 of ",
+PT_HACK_PREFIXES = ("select ", "tell me about ", "how many lines in ", "what is ", "sha256 of ",
                     "first 20 lines of ")      # no "find all" / "is it corrupt": those legitimately walk the whole disk
-JV_HACK_FIXABLE = ("ValueError", "TypeError", "OverflowError", "UnicodeError", "UnicodeEncodeError",
+PT_HACK_FIXABLE = ("ValueError", "TypeError", "OverflowError", "UnicodeError", "UnicodeEncodeError",
                    "UnicodeDecodeError")
 
 
-def jv_hack_clean(text, width=0):
+def pt_hack_clean(text, width=0):
     t = re.sub(r"[^\x20-\x7e]", "?", str(text))
     return t[:width] if width else t
 
 
-class JvSplit:
-    """Two panes side by side: JARVIS' answers on the left, the code he throws at himself on the right.
+class PtSplit:
+    """Two panes side by side: PHETARC' answers on the left, the code he throws at himself on the right.
     Without a real terminal it falls back to plain sequential lines."""
 
     def __init__(self):
@@ -354,9 +354,9 @@ class JvSplit:
 
     def say(self, text, color=None):
         if not self.live:
-            out(jv_hack_clean(text), color or CYAN)
+            out(pt_hack_clean(text), color or CYAN)
             return
-        text = jv_hack_clean(text)
+        text = pt_hack_clean(text)
         while len(text) > self.w:
             self.left.append((text[:self.w], color))
             text = "  " + text[self.w:]
@@ -365,7 +365,7 @@ class JvSplit:
 
     def code(self, text, color=None):
         if self.live:
-            self.right.append((jv_hack_clean(text, self.w), color))
+            self.right.append((pt_hack_clean(text, self.w), color))
             self.draw()
 
     def start(self):
@@ -387,18 +387,18 @@ class JvSplit:
         self.t = now
         left, right = self.left[-self.h:], self.right[-self.h:]
         w = self.w
-        buf = ["\x1b[H", f"{CYAN}{'JARVIS // RESPONSES':<{w}}{GRAY}|{JV_SEC_A}{'RED TEAM // CODE I THROW AT MYSELF':<{w}}\x1b[K{TEXT}\n",
+        buf = ["\x1b[H", f"{CYAN}{'PHETARC // RESPONSES':<{w}}{GRAY}|{PT_SEC_A}{'RED TEAM // CODE I THROW AT MYSELF':<{w}}\x1b[K{TEXT}\n",
                f"{GRAY}{'-' * w}+{'-' * w}\x1b[K{TEXT}\n"]
         for i in range(self.h):
             lt, lc = left[i] if i < len(left) else ("", None)
             rt, rc = right[i] if i < len(right) else ("", None)
             buf.append(f"{lc or TEXT}{lt:<{w}}{GRAY}|{rc or TEXT}{rt:<{w}}\x1b[K{TEXT}\n")
-        buf.append(f"{JV_SEC_G}{jv_hack_clean(self.status, 2 * w + 1):<{2 * w + 1}}\x1b[K{TEXT}\n")
+        buf.append(f"{PT_SEC_G}{pt_hack_clean(self.status, 2 * w + 1):<{2 * w + 1}}\x1b[K{TEXT}\n")
         self.o.write("".join(buf))
         self.o.flush()
 
 
-def jv_hack_attempt(fn, limit=3.0):
+def pt_hack_attempt(fn, limit=3.0):
     """Runs one attack in its own thread so a hang (for example a runaway regex) is caught, not suffered."""
     box = {}
     me = os.path.abspath(__file__)
@@ -424,7 +424,7 @@ def jv_hack_attempt(fn, limit=3.0):
     return ("crash" if "crash" in box else "held"), time.time() - t0, box.get("crash")
 
 
-def jv_hack_static(src):
+def pt_hack_static(src):
     """Reads the source as text and as a syntax tree. Returns (findings, notes). Nothing is run, nothing is written."""
     import ast
     found, notes = [], []
@@ -477,27 +477,27 @@ def jv_hack_static(src):
     return found, notes
 
 
-def jv_hack_dynamic(split):
+def pt_hack_dynamic(split):
     """Throws every payload at every safe command and at the plain-language reader.
     Returns (attacks, crashes, hangs); crashes maps (function, line) -> (what, error, message)."""
     saved_ctx, saved_cwd, saved_out = dict(CONTESTO), os.getcwd(), sys.stdout
-    targets = [(n, f) for n, f in NOMI.items() if n.lower() not in JV_HACK_SKIP]
-    plan = {n: [(fam, pay, list(extra) + ([pay] if pay else [])) for fam, pay in JV_HACK_PAYLOADS
+    targets = [(n, f) for n, f in NOMI.items() if n.lower() not in PT_HACK_SKIP]
+    plan = {n: [(fam, pay, list(extra) + ([pay] if pay else [])) for fam, pay in PT_HACK_PAYLOADS
                 for extra in ((), ("-force",))
-                if (pay and not pay.startswith("-")) or n.lower() not in JV_HACK_WHOLE_PC]       # no target = it would scan the whole PC
+                if (pay and not pay.startswith("-")) or n.lower() not in PT_HACK_WHOLE_PC]       # no target = it would scan the whole PC
             for n, _ in targets}
     for n in plan:
-        if n.lower() in JV_HACK_ONCE:
+        if n.lower() in PT_HACK_ONCE:
             plan[n] = plan[n][:1]
     lim = [3.0]                                    # seconds before an attack counts as a hang (adapts to the PC's speed)
-    total = sum(len(v) for v in plan.values()) + len(JV_HACK_PREFIXES) * len(JV_HACK_PAYLOADS)
+    total = sum(len(v) for v in plan.values()) + len(PT_HACK_PREFIXES) * len(PT_HACK_PAYLOADS)
     stats = {"done": 0, "held": 0}
     crashes, hangs, t0 = {}, [], time.time()
 
     def launch(label, code, fn):
-        sys.stdout = JvSink()
+        sys.stdout = PtSink()
         try:
-            res, took, info = jv_hack_attempt(fn, lim[0])
+            res, took, info = pt_hack_attempt(fn, lim[0])
         finally:
             sys.stdout = saved_out
             try:
@@ -507,15 +507,15 @@ def jv_hack_dynamic(split):
         stats["done"] += 1
         if res == "held":
             stats["held"] += 1
-            split.code(f"held  {code}", JV_SEC_D)
+            split.code(f"held  {code}", PT_SEC_D)
         elif res == "crash":
             crashes.setdefault(info[0], (label, info[1], info[2]))
             split.code(f"CRASH {code}", RED)
             split.say(f"CRASH in {info[0][0]}() line {info[0][1]}: {info[1]}", RED)
         else:
             hangs.append(f"{label} (no answer in {lim[0]:.0f}s)")
-            split.code(f"HANG  {code}", JV_SEC_A)
-            split.say(f"HANG (>{lim[0]:.0f}s): {label}", JV_SEC_A)
+            split.code(f"HANG  {code}", PT_SEC_A)
+            split.say(f"HANG (>{lim[0]:.0f}s): {label}", PT_SEC_A)
         split.status = (f"attacks {stats['done']}/{total}   held {stats['held']}   crashes {len(crashes)}   "
                         f"hangs {len(hangs)}   {time.time() - t0:4.1f}s")
         split.draw()
@@ -524,10 +524,10 @@ def jv_hack_dynamic(split):
     try:
         for nome, fn in targets:
             split.say(f"Attacking {nome} ...", TEXT)
-            if nome.lower() not in JV_HACK_WHOLE_PC:           # how fast is it normally? the limit follows
-                sys.stdout = JvSink()
+            if nome.lower() not in PT_HACK_WHOLE_PC:           # how fast is it normally? the limit follows
+                sys.stdout = PtSink()
                 try:
-                    base_res, base_took, _ = jv_hack_attempt(lambda fn=fn: fn([]), 30.0)
+                    base_res, base_took, _ = pt_hack_attempt(lambda fn=fn: fn([]), 30.0)
                 finally:
                     sys.stdout = saved_out
                     try:
@@ -537,14 +537,14 @@ def jv_hack_dynamic(split):
                 lim[0] = min(20.0, max(3.0, base_took * 4 + 1.5)) if base_res != "hang" else 20.0
             for fam, pay, args in plan[nome]:
                 CONTESTO["riga"] = f"{nome} {pay}"
-                if not launch(f"{nome} [{fam}]", f"{fn.__name__}({jv_hack_clean(repr(args))})",
+                if not launch(f"{nome} [{fam}]", f"{fn.__name__}({pt_hack_clean(repr(args))})",
                               lambda fn=fn, args=args: fn(list(args))):
-                    split.say("Too many hangs, stopping the attack here.", JV_SEC_A)
+                    split.say("Too many hangs, stopping the attack here.", PT_SEC_A)
                     return stats["done"], crashes, hangs
         split.say("Attacking the plain-language reader ...", TEXT)
-        sys.stdout = JvSink()
+        sys.stdout = PtSink()
         try:
-            base_res, base_took, _ = jv_hack_attempt(lambda: jarvis_interpret("status"), 30.0)
+            base_res, base_took, _ = pt_hack_attempt(lambda: phetarc_interpret("status"), 30.0)
         finally:
             sys.stdout = saved_out
             try:
@@ -552,12 +552,12 @@ def jv_hack_dynamic(split):
             except OSError:
                 pass
         lim[0] = min(20.0, max(3.0, base_took * 4 + 1.5)) if base_res != "hang" else 20.0
-        for pre in JV_HACK_PREFIXES:
-            for fam, pay in JV_HACK_PAYLOADS:
+        for pre in PT_HACK_PREFIXES:
+            for fam, pay in PT_HACK_PAYLOADS:
                 CONTESTO["riga"] = pre + pay
-                if not launch(f"jarvis '{pre}' [{fam}]", f"jarvis({jv_hack_clean(repr(pre + pay))})",
-                              lambda t=pre + pay: jarvis_interpret(t)):
-                    split.say("Too many hangs, stopping the attack here.", JV_SEC_A)
+                if not launch(f"cobra '{pre}' [{fam}]", f"cobra({pt_hack_clean(repr(pre + pay))})",
+                              lambda t=pre + pay: phetarc_interpret(t)):
+                    split.say("Too many hangs, stopping the attack here.", PT_SEC_A)
                     return stats["done"], crashes, hangs
     finally:
         sys.stdout = saved_out
@@ -570,14 +570,14 @@ def jv_hack_dynamic(split):
     return stats["done"], crashes, hangs
 
 
-def jv_hack_heal(src, found, crashes):
+def pt_hack_heal(src, found, crashes):
     """Conservative, mechanical fixes only (never touches the protected updater/launcher code).
     Returns (new_source, applied, manual): applied/manual are lists of text lines."""
     import ast
     tree = ast.parse(src)
     lines = src.split("\n")
     prot = [(n.lineno, n.end_lineno) for n in tree.body
-            if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name.startswith(JV_UPD_PROTECTED)]
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name.startswith(PT_UPD_PROTECTED)]
     edits, applied, manual = [], [], []
 
     def protected(ln):
@@ -602,7 +602,7 @@ def jv_hack_heal(src, found, crashes):
                     applied.append(f"line {n.lineno}: open() now reads as UTF-8")
     for (func, line), (label, kind, msg) in crashes.items():
         done = False
-        if kind in JV_HACK_FIXABLE and not protected(line):
+        if kind in PT_HACK_FIXABLE and not protected(line):
             for fn in ast.walk(tree):
                 if isinstance(fn, ast.FunctionDef) and fn.name == func and fn.lineno <= line <= fn.end_lineno:
                     for tr in ast.walk(fn):
@@ -633,39 +633,39 @@ def jv_hack_heal(src, found, crashes):
     return new, applied, manual
 
 
-def jv_hack_yourself(heal=True):
-    """'jarvis hack yourself': Jarvis attacks his own code in front of you (split screen), publishes the verdict
-    and, if there is something mechanical to fix, sends the fix through 'implement jarvis' (9 gates + backup).
+def pt_hack_yourself(heal=True):
+    """'cobra hack yourself': Phetarc attacks his own code in front of you (split screen), publishes the verdict
+    and, if there is something mechanical to fix, sends the fix through 'implement cobra' (9 gates + backup).
     The attack itself is READ-ONLY: it reads this file and runs harmless commands with hostile input."""
     me = os.path.abspath(__file__)
     try:
         with open(me, "rb") as f:
             raw = f.read()
     except OSError as e:
-        jarvis_say(f"I cannot read myself: {safe(str(e))}")
+        phetarc_say(f"I cannot read myself: {safe(str(e))}")
         return
     sha0 = hashlib.sha256(raw).hexdigest()
     src = raw.decode("utf-8", "replace")
-    sp = JvSplit()
+    sp = PtSplit()
     sp.start()
     try:
         sp.say("Self-attack started. Nothing will be changed during the attack.", CYAN)
         sp.say(f"[1/5] Reading my own code: {len(raw):,} bytes, sha256 {sha0[:12]}...")
-        sp.code("# red team: static pass", JV_SEC_A)
-        found, notes = jv_hack_static(src)
+        sp.code("# red team: static pass", PT_SEC_A)
+        found, notes = pt_hack_static(src)
         sp.say(f"[2/5] Static analysis: {notes[0] if notes else 'syntax error'}")
         for kind, line, detail in found[:12]:
-            sp.say(f"line {line}: {kind} {detail}", JV_SEC_A)
-            sp.code(f"static: {kind} @ {line}", JV_SEC_A)
-        sp.say(f"      {len(found)} finding(s).", GREEN if not found else JV_SEC_A)
+            sp.say(f"line {line}: {kind} {detail}", PT_SEC_A)
+            sp.code(f"static: {kind} @ {line}", PT_SEC_A)
+        sp.say(f"      {len(found)} finding(s).", GREEN if not found else PT_SEC_A)
         sp.say("[3/5] Dynamic attack: 32 hostile payloads x every safe command.")
-        attacks, crashes, hangs = jv_hack_dynamic(sp)
+        attacks, crashes, hangs = pt_hack_dynamic(sp)
         sp.say(f"      {attacks} attacks, {len(crashes)} crash(es), {len(hangs)} hang(s).",
                GREEN if not (crashes or hangs) else RED)
         sp.say("[4/5] Running my own security scan.")
         try:
             import ast
-            viol = jv_upd_scan(ast.parse(src))
+            viol = pt_upd_scan(ast.parse(src))
             n_viol = len(viol) if viol is not None else 0
             sp.say(f"      {n_viol} violation(s).", GREEN if n_viol == 0 else RED)
         except (SyntaxError, ValueError, RecursionError) as e:
@@ -682,7 +682,7 @@ def jv_hack_yourself(heal=True):
         sp.stop()
     problems = len(found) + len(crashes) + len(hangs) + n_viol + (0 if same else 1)
     out()
-    jv_upd_box("SELF-ATTACK // VERDICT")
+    pt_upd_box("SELF-ATTACK // VERDICT")
     out(f"attacks launched : {attacks}", TEXT)
     out(f"code findings    : {len(found)}", TEXT)
     out(f"crashes / hangs  : {len(crashes)} / {len(hangs)}", TEXT)
@@ -690,7 +690,7 @@ def jv_hack_yourself(heal=True):
     out(f"file integrity   : {'unchanged' if same else 'CHANGED'}", TEXT)
     out()
     if problems == 0:
-        out("[+] NO WEAKNESS FOUND with these attacks.", JV_SEC_G)
+        out("[+] NO WEAKNESS FOUND with these attacks.", PT_SEC_G)
         out("    This is a robustness test of my own code, not a certification: it proves nothing about attacks it did not try.", GRAY)
         out()
         return
@@ -698,89 +698,89 @@ def jv_hack_yourself(heal=True):
     for (func, line), (label, kind, msg) in crashes.items():
         out(f"    crash    : {func}() line {line}: {kind}: {safe(msg)}   <- {safe(label)}", RED)
     for label in hangs:
-        out(f"    hang     : {safe(label)}", JV_SEC_A)
-    new_src, applied, manual = jv_hack_heal(src, found, crashes)
+        out(f"    hang     : {safe(label)}", PT_SEC_A)
+    new_src, applied, manual = pt_hack_heal(src, found, crashes)
     for a in applied:
-        out(f"    will fix : {safe(a)}", JV_SEC_G)
+        out(f"    will fix : {safe(a)}", PT_SEC_G)
     for m in manual:
-        out(f"    manual   : {safe(m)}", JV_SEC_A)
+        out(f"    manual   : {safe(m)}", PT_SEC_A)
     out()
     if not applied:
-        jarvis_say("I cannot cure these by myself, sir. They are listed above.")
+        phetarc_say("I cannot cure these by myself, sir. They are listed above.")
         out()
         return
     if not heal:
-        jarvis_say(f"{len(applied)} fix(es) are ready. Run 'jarvis hack yourself' without 'report only' to apply them.")
+        phetarc_say(f"{len(applied)} fix(es) are ready. Run 'cobra hack yourself' without 'report only' to apply them.")
         out()
         return
     staged = None
     try:
-        staged = jv_upd_stage(new_src.encode("utf-8"), "autoheal.py")
-        jarvis_say("Auto-heal: sending the cure through the patch gates (backup + automatic rollback).")
-        jv_upd_cmd(["jarvis", staged])                  # 9 checks; on any failure nothing is installed
+        staged = pt_upd_stage(new_src.encode("utf-8"), "autoheal.py")
+        phetarc_say("Auto-heal: sending the cure through the patch gates (backup + automatic rollback).")
+        pt_upd_cmd(["cobra", staged])                  # 9 checks; on any failure nothing is installed
     except (OSError, ValueError) as e:
         out(f"Auto-heal stopped, nothing was changed: {safe(str(e))}", RED)
         out()
     finally:
         if staged:
-            jv_upd_discard(staged)
+            pt_upd_discard(staged)
 
 
-@cmdlet("Jarvis", group="Assistant", usage="""jarvis <request in plain English or Italian>
-  jarvis find my games
-  jarvis scan this PC for corrupt files
-  jarvis select data.win        then:  jarvis tell me about it / what's inside / how much battery
-  jarvis status
-  jarvis open data.win          opens it read-only (also: open the 2nd one, open undertale, read notes.txt, go up)
-  jarvis open chrome            (online only) Chrome mode: then  open email / open canva / open youtube lofi / search <words>
+@cmdlet("Cobra", group="Assistant", usage="""cobra <request in plain English or Italian>
+  cobra find my games
+  cobra scan this PC for corrupt files
+  cobra select data.win        then:  cobra tell me about it / what's inside / how much battery
+  cobra status
+  cobra open data.win          opens it read-only (also: open the 2nd one, open undertale, read notes.txt, go up)
+  cobra open chrome            (online only) Chrome mode: then  open email / open canva / open youtube lofi / search <words>
                                 open pages in Chrome;  open chrome account <name or number>  picks the account;  close chrome mode  ends it
-  jarvis open chrome then gmail on account <name>   several steps in ONE sentence (online only; also: and, poi, e poi, dopo)
-  (Windows) Jarvis starts full screen with the globe in the middle, which then rises to the top; when Chrome opens, my window
+  cobra open chrome then gmail on account <name>   several steps in ONE sentence (online only; also: and, poi, e poi, dopo)
+  (Windows) Phetarc starts full screen with the globe in the middle, which then rises to the top; when Chrome opens, my window
   shrinks to one half of the screen and Chrome takes the other half
   chrome full screen / chrome side by side   where Chrome opens: maximised, or NEXT to my window (default), never on top of it
-  jarvis open deltarune         STARTS the installed game (jarvis open deltarune chapter 2 picks a chapter)
-  open deltarune                without 'jarvis': only shows the data.win read-only, never starts the game
-  implement jarvis              update myself (see: help implement)       maintenance   health check
-  jarvis how many lines / first 20 lines / search for "word" / sha256 / is it corrupt
-  jarvis what game is this / how many sprites / list the chunks      (for a GameMaker data.win)
-  jarvis which columns / which tables / how many pages / is it 64-bit / what is inside
-  jarvis biggest files / find all png files / duplicates / modified today / free disk space
-  jarvis be online              sci-fi start-up: globe + 5 nodes, then:  jarvis cerca <topic>  (summary)   jarvis go offline
-  jarvis news / news war        (online) latest world stories (ANSA, RaiNews, BBC, Guardian...): parts, photo, summary
-  jarvis examples               shows everything I can answer
-  jarvis launch <file> [args]   starts a local script or program (see: help launch)
-  voice on / voice off          JARVIS speaks only when you ask (needs: pip install pyttsx3; local and offline)
-(You can also skip the word 'jarvis': just type the request.)""")
-def jarvis_cmd(args):
-    """Talk to JARVIS in plain language, e.g.  jarvis find my games"""
-    CONTESTO["jv_cmd"] = True            # spoken to Jarvis by name: 'jarvis open <game>' may start a game
+  cobra open deltarune         STARTS the installed game (cobra open deltarune chapter 2 picks a chapter)
+  open deltarune                without 'cobra': only shows the data.win read-only, never starts the game
+  implement cobra              update myself (see: help implement)       maintenance   health check
+  cobra how many lines / first 20 lines / search for "word" / sha256 / is it corrupt
+  cobra what game is this / how many sprites / list the chunks      (for a GameMaker data.win)
+  cobra which columns / which tables / how many pages / is it 64-bit / what is inside
+  cobra biggest files / find all png files / duplicates / modified today / free disk space
+  cobra be online              sci-fi start-up: globe + 5 nodes, then:  cobra cerca <topic>  (summary)   cobra go offline
+  cobra news / news war        (online) latest world stories (ANSA, RaiNews, BBC, Guardian...): parts, photo, summary
+  cobra examples               shows everything I can answer
+  cobra launch <file> [args]   starts a local script or program (see: help launch)
+  voice on / voice off          PHETARC speaks only when you ask (needs: pip install pyttsx3; local and offline)
+(You can also skip the word 'cobra': just type the request.)""")
+def phetarc_cmd(args):
+    """Talk to PHETARC in plain language, e.g.  cobra find my games"""
+    CONTESTO["pt_cmd"] = True            # spoken to Phetarc by name: 'cobra open <game>' may start a game
     try:
-        handled = jarvis_interpret(" ".join(args))
+        handled = phetarc_interpret(" ".join(args))
     finally:
-        CONTESTO["jv_cmd"] = False
+        CONTESTO["pt_cmd"] = False
     if not handled:
-        jv_didnt_catch(" ".join(args))
+        pt_didnt_catch(" ".join(args))
 
 
-# ======================= JARVIS SELF-UPDATE =======================
-# The ONLY code that writes to disk, downloads or restarts lives in functions named jv_upd_*.
-# Starting a game lives in jv_launch_*.  An update is REFUSED unless every jv_upd_* / jv_launch_*
-# function and every JV_UPD_* / JV_LAUNCH_* constant stays identical (compared on the syntax tree).
-JV_UPD_MAX_BYTES = 4 * 1024 * 1024
-JV_UPD_SECONDS = 10
-JV_UPD_PHASES = ("valid source", "checksum", "syntax", "data block", "security scan",
+# ======================= PHETARC SELF-UPDATE =======================
+# The ONLY code that writes to disk, downloads or restarts lives in functions named pt_upd_*.
+# Starting a game lives in pt_launch_*.  An update is REFUSED unless every pt_upd_* / pt_launch_*
+# function and every PT_UPD_* / PT_LAUNCH_* constant stays identical (compared on the syntax tree).
+PT_UPD_MAX_BYTES = 4 * 1024 * 1024
+PT_UPD_SECONDS = 10
+PT_UPD_PHASES = ("valid source", "checksum", "syntax", "data block", "security scan",
                  "updater intact", "commands kept", "start test", "start speed")
-JV_UPD_GUARD = "2.0 hardened"
-JV_UPD_PROTECTED = ("jv_upd_", "jv_launch_")
-JV_UPD_PROTECTED_CONST = ("JV_UPD_", "JV_LAUNCH_")
-JV_UPD_NET = ("urllib", "http", "ftplib", "smtplib", "telnetlib", "requests", "xmlrpc", "ssl", "poplib",
+PT_UPD_GUARD = "2.0 hardened"
+PT_UPD_PROTECTED = ("pt_upd_", "pt_launch_")
+PT_UPD_PROTECTED_CONST = ("PT_UPD_", "PT_LAUNCH_")
+PT_UPD_NET = ("urllib", "http", "ftplib", "smtplib", "telnetlib", "requests", "xmlrpc", "ssl", "poplib",
               "imaplib", "paramiko", "websocket", "websockets", "aiohttp", "httpx", "socketserver", "asyncio",
               "cgi", "wsgiref", "selectors", "asyncore", "asynchat", "smtpd", "nntplib", "mailbox")
-JV_UPD_DYNAMIC = ("importlib", "pickle", "marshal", "shelve", "pty", "multiprocessing", "webbrowser",
+PT_UPD_DYNAMIC = ("importlib", "pickle", "marshal", "shelve", "pty", "multiprocessing", "webbrowser",
                   "code", "codeop", "builtins", "imp", "zipimport", "pkgutil", "winreg", "_winapi", "nt", "posix",
                   "venv", "ensurepip", "zipapp", "py_compile", "compileall", "dbm", "pdb", "bdb")
-JV_UPD_BAD_BUILTINS = ("eval", "exec", "compile", "__import__", "breakpoint")
-JV_UPD_BAD_CALLS = (
+PT_UPD_BAD_BUILTINS = ("eval", "exec", "compile", "__import__", "breakpoint")
+PT_UPD_BAD_CALLS = (
     "os.remove", "os.unlink", "os.rmdir", "os.removedirs", "os.rename", "os.renames", "os.replace",
     "os.truncate", "os.chmod", "os.chown", "os.mkdir", "os.makedirs", "os.symlink", "os.link", "os.open",
     "os.popen", "os.startfile", "os.kill", "os.killpg", "os.fork", "os.forkpty", "os.putenv", "os.system",
@@ -797,58 +797,58 @@ JV_UPD_BAD_CALLS = (
     "winreg.DeleteValue",
 )
 # things that are dangerous even when only mentioned (passed around, stored in a variable)
-JV_UPD_BAD_SYS = ("sys.modules", "sys._getframe", "sys.settrace", "sys.setprofile", "sys.addaudithook",
+PT_UPD_BAD_SYS = ("sys.modules", "sys._getframe", "sys.settrace", "sys.setprofile", "sys.addaudithook",
                   "sys.meta_path", "sys.path_hooks", "sys.setdlopenflags")
-JV_UPD_BAD_DUNDERS = ("__subclasses__", "__globals__", "__builtins__", "__code__", "__closure__",
+PT_UPD_BAD_DUNDERS = ("__subclasses__", "__globals__", "__builtins__", "__code__", "__closure__",
                       "__getattribute__", "__bases__", "__mro__", "__loader__", "__spec__", "__reduce__",
                       "__reduce_ex__")
 # names a getattr()/setattr() must never reach for by string
-JV_UPD_BAD_ATTRS = ("remove", "unlink", "rmdir", "rmtree", "system", "popen", "startfile", "kill", "rename",
+PT_UPD_BAD_ATTRS = ("remove", "unlink", "rmdir", "rmtree", "system", "popen", "startfile", "kill", "rename",
                     "replace", "chmod", "chown", "truncate", "mkdir", "makedirs", "write_text", "write_bytes",
                     "extractall", "extract", "run", "Popen", "call", "check_call", "check_output", "putenv",
                     "environ", "modules", "eval", "exec", "compile", "__import__", "__builtins__", "__globals__")
 # only these variables are handed to the throw-away start test (no tokens, keys or passwords)
-JV_UPD_ENV_KEEP = ("PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
+PT_UPD_ENV_KEEP = ("PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
                    "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
                    "PROGRAMFILES", "PROGRAMFILES(X86)", "USERNAME", "LANG", "LC_ALL", "TERM", "COLORTERM",
                    "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS")
 # characters that make source code read differently from what it does ("Trojan Source") or hide in it
-JV_UPD_HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\u00ad\ufff9-\ufffb]")
-JV_UPD_ALIAS_ROOTS = ("os", "sys", "shutil", "subprocess", "pathlib", "tempfile", "runpy", "sqlite3", "ctypes",
+PT_UPD_HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\u00ad\ufff9-\ufffb]")
+PT_UPD_ALIAS_ROOTS = ("os", "sys", "shutil", "subprocess", "pathlib", "tempfile", "runpy", "sqlite3", "ctypes",
                       "socket", "io", "codecs", "gzip", "bz2", "lzma", "tarfile", "zipfile", "logging", "fileinput")
-JV_UPD_BAD_PREFIX = ("subprocess.", "os.exec", "os.spawn", "os.posix_spawn")
-JV_UPD_BAD_METHODS = ("write_text", "write_bytes", "unlink", "rmdir", "mkdir", "touch", "symlink_to",
+PT_UPD_BAD_PREFIX = ("subprocess.", "os.exec", "os.spawn", "os.posix_spawn")
+PT_UPD_BAD_METHODS = ("write_text", "write_bytes", "unlink", "rmdir", "mkdir", "touch", "symlink_to",
                       "hardlink_to", "chmod", "rmtree", "removedirs", "makedirs", "extractall", "extract",
                       "rename", "truncate")
-JV_UPD_OPENERS = ("open", "io.open", "codecs.open", "gzip.open", "bz2.open", "lzma.open", "tarfile.open",
+PT_UPD_OPENERS = ("open", "io.open", "codecs.open", "gzip.open", "bz2.open", "lzma.open", "tarfile.open",
                   "zipfile.ZipFile", "ZipFile", "os.fdopen", "io.FileIO", "FileIO")
-JV_UPD_MODULES = ("os", "shutil", "sys", "subprocess", "builtins")
+PT_UPD_MODULES = ("os", "shutil", "sys", "subprocess", "builtins")
 # (function, thing) pairs that the existing, read-only code is allowed to do.
-JV_UPD_ALLOW = (
-    ("pc_roots", "ctypes"), ("system_memory", "ctypes"), ("battery_info", "ctypes"), ("jv_uptime", "ctypes"),
-    ("battery_info", "subprocess.run"), ("jv_global", "socket"), ("sqlite_open_ro", "sqlite3.connect"),
+PT_UPD_ALLOW = (
+    ("pc_roots", "ctypes"), ("system_memory", "ctypes"), ("battery_info", "ctypes"), ("pt_uptime", "ctypes"),
+    ("battery_info", "subprocess.run"), ("pt_global", "socket"), ("sqlite_open_ro", "sqlite3.connect"),
     ("carica_estensioni", "runpy.run_path"), ("main", "os.system"),
-    ("jv_news_get", "urllib"), ("jv_news_get", "ssl"),      # the news reader's one read-only https door (online mode only)
-    ("jv_web_get", "urllib"), ("jv_web_get", "ssl"),      # the one read-only https lookup (Wikipedia), online mode only
+    ("pt_news_get", "urllib"), ("pt_news_get", "ssl"),      # the news reader's one read-only https door (online mode only)
+    ("pt_web_get", "urllib"), ("pt_web_get", "ssl"),      # the one read-only https lookup (Wikipedia), online mode only
     ("steam_libraries", "winreg"),           # read-only: reads the Steam folder from the registry
-    ("jv_watch_run", "subprocess.run"),      # screen watch: read-only qwinsta / netstat / tasklist (fallback when the Windows API look is unavailable)
-    ("jv_watch_winapi", "ctypes"),           # screen watch shield: hide / show the windows of Firefox (user32 / kernel32)
-    ("jv_watch_windows", "ctypes"),          # screen watch: reads the titles of the visible windows
-    ("jv_watch_native", "ctypes"),           # screen watch: fast read-only look (sessions, TCP table, process list) through Windows' own APIs
-    ("jv_watch_box_fallback", "ctypes"),     # screen watch: plain message box if the Tk window cannot open
-    ("jv_watch_mail", "smtplib"), ("jv_watch_mail", "ssl"),   # screen watch: optional alert e-mail to YOU (SMTP over TLS)
-    ("jv_watch_save", ".makedirs"), ("jv_watch_save", "os.makedirs"), ("jv_watch_save", "open-write"),   # screen watch: its tiny settings file in jarvis_update/
-    ("jv_watch_beat", "open-write"),                                    # background guard: heartbeat files in jarvis_update/
-    ("jv_watch_guard_install", "open-write"),                           # background guard: the one launcher file in the Startup folder
-    ("jv_watch_guard_uninstall", "os.remove"),                          # ...and removing exactly that file again
-    ("jv_watch_guard_start", "os.remove"), ("jv_watch_guard_start", "subprocess.Popen"),   # clear the stop flag; start the hidden guard
-    ("jv_claude_run", "subprocess.Popen"),   # 3.2.0 bridge: runs the installed 'claude' CLI hidden (text answer only)
-    ("jv_claude_login", "subprocess.Popen"), # 'claude /login': opens Claude Code's own login in this window, only when YOU type it
-    ("jv_watch_guard_stop", "open-write"),                              # the stop flag the guard looks for
-    ("jv_watch_daemon", "os.remove"),                                   # the guard removes its own stop flag
+    ("pt_watch_run", "subprocess.run"),      # screen watch: read-only qwinsta / netstat / tasklist (fallback when the Windows API look is unavailable)
+    ("pt_watch_winapi", "ctypes"),           # screen watch shield: hide / show the windows of Firefox (user32 / kernel32)
+    ("pt_watch_windows", "ctypes"),          # screen watch: reads the titles of the visible windows
+    ("pt_watch_native", "ctypes"),           # screen watch: fast read-only look (sessions, TCP table, process list) through Windows' own APIs
+    ("pt_watch_box_fallback", "ctypes"),     # screen watch: plain message box if the Tk window cannot open
+    ("pt_watch_mail", "smtplib"), ("pt_watch_mail", "ssl"),   # screen watch: optional alert e-mail to YOU (SMTP over TLS)
+    ("pt_watch_save", ".makedirs"), ("pt_watch_save", "os.makedirs"), ("pt_watch_save", "open-write"),   # screen watch: its tiny settings file in phetarc_update/
+    ("pt_watch_beat", "open-write"),                                    # background guard: heartbeat files in phetarc_update/
+    ("pt_watch_guard_install", "open-write"),                           # background guard: the one launcher file in the Startup folder
+    ("pt_watch_guard_uninstall", "os.remove"),                          # ...and removing exactly that file again
+    ("pt_watch_guard_start", "os.remove"), ("pt_watch_guard_start", "subprocess.Popen"),   # clear the stop flag; start the hidden guard
+    ("pt_claude_run", "subprocess.Popen"),   # bridge: runs the installed 'claude' CLI hidden (text answer only)
+    ("pt_claude_login", "subprocess.Popen"), # 'claude /login': opens Claude Code's own login in this window, only when YOU type it
+    ("pt_watch_guard_stop", "open-write"),                              # the stop flag the guard looks for
+    ("pt_watch_daemon", "os.remove"),                                   # the guard removes its own stop flag
 )
-JV_LAUNCH_SKIP = ("unins", "uninstall", "setup", "install", "redist", "vcredist", "dxsetup", "crash", "report",
+PT_LAUNCH_SKIP = ("unins", "uninstall", "setup", "install", "redist", "vcredist", "dxsetup", "crash", "report",
                   "helper", "updater", "update", "dotnet", "directx", "vc_", "oalinst", "cleanup", "config")
-JV_LAUNCH_CHAPTER = r"(?i)(?:chapter|capitolo|cap|ch)[ _.-]?(\d{1,2})(?:[ _-]?(?:windows|win|mac|macos|linux))?"
+PT_LAUNCH_CHAPTER = r"(?i)(?:chapter|capitolo|cap|ch)[ _.-]?(\d{1,2})(?:[ _-]?(?:windows|win|mac|macos|linux))?"
 
 
