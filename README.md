@@ -20,7 +20,7 @@ Find your games, hunt corrupted files, inspect any file and update itself safely
 ---
 
 ## What is it?
-
+![Phetarc splash](docs/splash.png)
 **Phetarc** is a terminal that behaves like Windows PowerShell (same colours, same cmdlets, same error messages) with an assistant built in. You can type `dir` and `cd` as usual, or just say what you need:
 
 > *"find my games"* · *"scan this PC for corrupt files"* · *"what's in this folder?"* · *"open data.win"*
@@ -37,7 +37,8 @@ It was written by **DreeMux** as a learning project and has grown over many vers
 - **It is open.** GPL-3.0-or-later, plain Python, readable in one evening.
 
 ## See it in action
-
+![Phetarc start-up](docs/startup.png)
+![Maintenance report](docs/maintenance.png)
 Start-up and first reply, lightly shortened:
 
 ```text
@@ -82,6 +83,7 @@ COBRA: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads f
 - `security` shows an integrity report of the program.
 
 ### Self-testing & red-team fuzzing
+![Red-team self-attack](docs/red-team.png)
 - `maintenance` runs a full health check and 203 automated self-tests across every command.
 - `cobra hack yourself` throws over 1,200 hostile payloads at Phetarc's own command parser and handlers to catch crashes, edge cases, and injection flaws before anything else can.
 
@@ -109,7 +111,7 @@ COBRA: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads f
 - Optional: `psutil` (live memory and CPU of a running game), `pyttsx3` (voice), `Pillow` (news photos), Claude Code (the bridge).
 
 ## Quick start
-
+![Start menu](docs/start-menu.png)
 1. Click **Code ▸ Download ZIP** (or `git clone` this repository) and extract it.
 2. Double-click **`start.bat`** and choose **Proceed**. The menu also offers *Install Guard* and *Delete Guard* for Screen Watch.
 3. Type `help`, or just talk to it.
