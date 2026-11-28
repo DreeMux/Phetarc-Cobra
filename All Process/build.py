@@ -18,12 +18,12 @@
 
 Autore: DreeMux
 
-Perche' esiste: Jarvis si controlla, si testa e si aggiorna da solo lavorando su UN SOLO file
+Perche' esiste: Phetarc si controlla, si testa e si aggiorna da solo lavorando su UN SOLO file
 (pwsh.py). Per questo pwsh.py resta il file che gira davvero. Il codice invece lo modifichi comodamente
 a pezzi in src/. Questo script fa la colla tra i due, in entrambe le direzioni:
 
     parti modificate in src/        ->  pwsh.py viene ricostruito
-    pwsh.py modificato da Jarvis    ->  le parti in src/ vengono aggiornate (con backup)
+    pwsh.py modificato da Phetarc    ->  le parti in src/ vengono aggiornate (con backup)
 
 Il menu di start.bat lo lancia da solo ogni volta (--auto), quindi di solito non devi fare nulla.
 
@@ -33,8 +33,8 @@ Uso a mano (di norma non serve):
     python build.py --build    forza  src/ -> pwsh.py   (backup del vecchio pwsh.py)
     python build.py --pull     forza  pwsh.py -> src/   (backup della vecchia src/)
 
-Codici di uscita: 0 = ok, 1 = errore (non si avvia nulla), 2 = avviso (Jarvis parte lo stesso).
-Nessuna modifica al comportamento: i marcatori '# >>>>> JARVIS-PART ... >>>>>' sono solo commenti.
+Codici di uscita: 0 = ok, 1 = errore (non si avvia nulla), 2 = avviso (Phetarc parte lo stesso).
+Nessuna modifica al comportamento: i marcatori '# >>>>> PHETARC-PART ... >>>>>' sono solo commenti.
 """
 import argparse
 import hashlib
@@ -52,7 +52,7 @@ STAMP = os.path.join(HERE, ".build_stamp.json")
 BACKUP = os.path.join(HERE, "backup")
 KEEP_BACKUPS = 10
 
-MARK = re.compile(rb"^# >>>>> JARVIS-PART (\S+) >>>>>[ \t]*\r?\n", re.M)
+MARK = re.compile(rb"^# >>>>> PHETARC-PART (\S+) >>>>>[ \t]*\r?\n", re.M)
 
 
 # ---------------------------------------------------------------- basics
@@ -94,7 +94,7 @@ def build_bytes(parts):
     for i, (name, chunk) in enumerate(parts):
         chunk = fix_nl(chunk)
         if i:
-            out.append(f"# >>>>> JARVIS-PART {name} >>>>>\n".encode("utf-8"))
+            out.append(f"# >>>>> PHETARC-PART {name} >>>>>\n".encode("utf-8"))
         out.append(chunk)
     return b"".join(out)
 
@@ -212,7 +212,7 @@ def split_built(data, stamp):
 
 
 def do_pull(data, stamp):
-    """pwsh.py (changed by Jarvis) -> src/. Lossless, with a backup."""
+    """pwsh.py (changed by Phetarc) -> src/. Lossless, with a backup."""
     chunks = split_built(data, stamp)
     rebuilt = build_bytes(chunks)
     if strip_markers(rebuilt) != strip_markers(data):
@@ -229,7 +229,7 @@ def do_pull(data, stamp):
         backup_file(OUT, "pwsh")
         write(OUT, rebuilt)
     save_stamp(final, chunks)
-    say(f"OK: pwsh.py era stato cambiato (da Jarvis): aggiornate {len(chunks)} parti in src/ (backup in backup/).")
+    say(f"OK: pwsh.py era stato cambiato (da Phetarc): aggiornate {len(chunks)} parti in src/ (backup in backup/).")
     return True
 
 
@@ -295,7 +295,7 @@ def check():
     state, cur, built, parts, stamp = diagnose()
     msg = {"sync": "Tutto allineato: src/ e pwsh.py coincidono.",
            "src": "src/ e' piu' nuova: pwsh.py va ricostruito (--build o avvio con start.bat).",
-           "out": "pwsh.py e' piu' nuovo (l'ha cambiato Jarvis): src/ va aggiornata (--pull o start.bat).",
+           "out": "pwsh.py e' piu' nuovo (l'ha cambiato Phetarc): src/ va aggiornata (--pull o start.bat).",
            "missing": "pwsh.py manca: verra' ricostruito.",
            "conflict": "Conflitto: cambiati tutti e due. Scegli --build o --pull.",
            "nosrc": "Manca src/."}[state]

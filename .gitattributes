@@ -1,2 +1,2 @@
-# keep every file byte-for-byte as written (Jarvis checks its own fingerprint; .bat files need CRLF)
+# keep every file byte-for-byte as written (Phetarc checks its own fingerprint; .bat files need CRLF)
 * -text

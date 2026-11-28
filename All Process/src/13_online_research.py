@@ -1,12 +1,12 @@
 # ---------------- ONLINE mode: the sci-fi boot animation and the research command ----------------
-# 'jarvis be online' plays a spinning globe over five big square nodes that light up forward and back,
-# then Jarvis says he is online. While online, 'jarvis cerca <topic>' / 'jarvis research <topic>' brings back
+# 'cobra be online' plays a spinning globe over five big square nodes that light up forward and back,
+# then Phetarc says he is online. While online, 'cobra cerca <topic>' / 'cobra research <topic>' brings back
 # a summary. Everything stays OFFLINE and READ-ONLY: the research uses my own glossary, FAQ, games and
 # commands, plus a look at the small text files and file names of the current folder.
-JV_NODE_NAMES = ("FILES", "GAMES", "PC", "BRAIN", "SECURE")
+PT_NODE_NAMES = ("FILES", "GAMES", "PC", "BRAIN", "SECURE")
 
 
-def jv_can_utf8():
+def pt_can_utf8():
     """True when the console can draw box and block characters; otherwise the animation uses plain ASCII."""
     try:
         "\u2588\u2592\u250c\u2500\u2510\u2502\u2514\u2518\u252c\u2534\u253c".encode(getattr(sys.stdout, "encoding", None) or "utf-8")
@@ -15,7 +15,7 @@ def jv_can_utf8():
         return False
 
 
-def jv_shade(level, hue="cyan"):
+def pt_shade(level, hue="cyan"):
     """Brightness 0..1 -> colour escape. Cyan while booting, green once online; the brightest cells run white-hot."""
     level = max(0.0, min(1.0, level))
     r, g, b = (97, 214, 214) if hue == "cyan" else (22, 220, 60)
@@ -24,20 +24,20 @@ def jv_shade(level, hue="cyan"):
     return fg(int(r * k + (255 - r) * w), int(g * k + (255 - g) * w), int(b * k + (255 - b) * w))
 
 
-def jv_paint(cells, hue):
+def pt_paint(cells, hue):
     """[(char, brightness)] -> one coloured line."""
     parts, last = [], None
     for c, lv in cells:
         if c == " ":
             parts.append(" ")
             continue
-        col = jv_shade(lv, hue)
+        col = pt_shade(lv, hue)
         parts.append(c if col == last else col + c)
         last = col
     return "".join(parts) + TEXT
 
 
-def jv_globe_rows(R, angle, scan=-1):
+def pt_globe_rows(R, angle, scan=-1):
     """The rotating globe as rows of (char, brightness): continents from a smooth pattern, a lat/long grid, a rim."""
     rows = []
     for ry in range(2 * R + 1):
@@ -71,7 +71,7 @@ def jv_globe_rows(R, angle, scan=-1):
     return rows
 
 
-def jv_online_cfg(big, utf):
+def pt_online_cfg(big, utf):
     """Sizes and characters of the animation: a big layout for roomy terminals, a compact one otherwise."""
     R, NW, NH, GAP = (6, 9, 4, 5) if big else (4, 5, 2, 3)
     cs = [i * (NW + GAP) + NW // 2 for i in range(5)]
@@ -83,16 +83,16 @@ def jv_online_cfg(big, utf):
     return {"R": R, "NW": NW, "NH": NH, "GAP": GAP, "CW": 5 * NW + 4 * GAP, "cs": cs, "ch": ch}
 
 
-def jv_online_frame(cfg, angle, p, phase, linked, hue, tick, scan=-1, flash=1.0):
+def pt_online_frame(cfg, angle, p, phase, linked, hue, tick, scan=-1, flash=1.0):
     """One picture: title, globe, link to the bus, the bus with its pulse at column p, five nodes, their names, status."""
     R, NW, NH, GAP, CW, cs, ch = (cfg[k] for k in ("R", "NW", "NH", "GAP", "CW", "cs", "ch"))
     blank = (" ", 0.0)
     lines = []
-    title = "J . A . R . V . I . S"
-    lines.append(jv_paint([(c, 0.95 * flash) for c in " " * ((CW - len(title)) // 2) + title], hue))
+    title = "P . H . E . T . A . R . C"
+    lines.append(pt_paint([(c, 0.95 * flash) for c in " " * ((CW - len(title)) // 2) + title], hue))
     left = [blank] * ((CW - (4 * R + 1)) // 2)
-    for row in jv_globe_rows(R, angle, scan):
-        lines.append(jv_paint(left + row, hue))
+    for row in pt_globe_rows(R, angle, scan):
+        lines.append(pt_paint(left + row, hue))
     if phase == "lock":
         lv = [flash] * 5
     elif p is None:
@@ -102,18 +102,18 @@ def jv_online_frame(cfg, angle, p, phase, linked, hue, tick, scan=-1, flash=1.0)
     hub = 0.2 if phase == "boot" else flash if phase == "lock" else 0.45 + 0.45 * abs(math.sin(tick * 0.35))
     row = [blank] * CW
     row[cs[2]] = (ch["v"], hub)
-    lines.append(jv_paint(row, hue))
+    lines.append(pt_paint(row, hue))
     bus = [blank] * CW
     for x in range(cs[0], cs[4] + 1):
         near = 0.18 if p is None else 0.18 + 0.82 * max(0.0, 1.0 - abs(x - p) / (NW * 1.1))
         bus[x] = (ch["h"], flash if phase == "lock" else near)
     for i, key in ((0, "tl"), (1, "td"), (2, "x"), (3, "td"), (4, "tr")):
         bus[cs[i]] = (ch[key], bus[cs[i]][1])
-    lines.append(jv_paint(bus, hue))
+    lines.append(pt_paint(bus, hue))
     row = [blank] * CW
     for i in range(5):
         row[cs[i]] = (ch["v"], max(lv[i], 0.18))
-    lines.append(jv_paint(row, hue))
+    lines.append(pt_paint(row, hue))
     for r in range(NH):
         cells = []
         for i in range(5):
@@ -131,13 +131,13 @@ def jv_online_frame(cfg, angle, p, phase, linked, hue, tick, scan=-1, flash=1.0)
                 else:
                     s = ch["v"] + " " * (NW - 2) + ch["v"]
                 cells += [(c, 0.14) for c in s]
-        lines.append(jv_paint(cells, hue))
+        lines.append(pt_paint(cells, hue))
     cells = []
     for i in range(5):
         if i:
             cells += [blank] * GAP
-        cells += [(c, max(lv[i], 0.3)) for c in JV_NODE_NAMES[i].center(NW)[:NW]]
-    lines.append(jv_paint(cells, hue))
+        cells += [(c, max(lv[i], 0.3)) for c in PT_NODE_NAMES[i].center(NW)[:NW]]
+    lines.append(pt_paint(cells, hue))
     if phase == "boot":
         st = "INITIALIZING CORE" + "." * (tick // 3 % 4)
     elif phase == "sweep":
@@ -145,28 +145,28 @@ def jv_online_frame(cfg, angle, p, phase, linked, hue, tick, scan=-1, flash=1.0)
     else:
         st = "ALL NODES LINKED  -  ONLINE"
     st = st.ljust(28)
-    lines.append(jv_paint([(c, 0.75) for c in " " * ((CW - len(st)) // 2) + st], hue))
+    lines.append(pt_paint([(c, 0.75) for c in " " * ((CW - len(st)) // 2) + st], hue))
     return lines
 
 
-def jv_online_animation():
+def pt_online_animation():
     """Globe turning, five nodes lighting up forward and back, then everything locks green. Needs a real terminal;
     when the output is redirected only the final picture is printed."""
-    utf = jv_can_utf8()
+    utf = pt_can_utf8()
     try:
         cols, rows = shutil.get_terminal_size((100, 30))
     except (OSError, ValueError):
         cols, rows = 100, 30
-    cfg = jv_online_cfg(cols >= 72 and rows >= 26, utf)
+    cfg = pt_online_cfg(cols >= 72 and rows >= 26, utf)
     cs, R, NW = cfg["cs"], cfg["R"], cfg["NW"]
     linked = set()
     if not sys.stdout.isatty():
-        sys.stdout.write("\n".join(jv_online_frame(cfg, 0.6, None, "lock", linked, "green", 0)) + "\n")
+        sys.stdout.write("\n".join(pt_online_frame(cfg, 0.6, None, "lock", linked, "green", 0)) + "\n")
         return
     state = {"first": True, "tick": 0, "angle": 0.0}
 
     def draw(phase, p, hue, spin, flash=1.0, scan=True):
-        lines = jv_online_frame(cfg, state["angle"], p, phase, linked, hue, state["tick"],
+        lines = pt_online_frame(cfg, state["angle"], p, phase, linked, hue, state["tick"],
                                 scan=(state["tick"] % (2 * R + 1)) if scan else -1, flash=flash)
         if not state["first"]:
             sys.stdout.write("\x1b[%dA" % len(lines))
@@ -201,7 +201,7 @@ def jv_online_animation():
         sys.stdout.flush()
 
 
-def jv_online_kind(t):
+def pt_online_kind(t):
     """'on' for 'be online', 'go online', 'vai online', 'connettiti'...; 'off' for 'go offline'...; 'ask' for 'are you
     online'; None otherwise (so 'open online.txt' or 'what is online banking' are left to the other readers)."""
     s = re.sub(r"[^a-z\u00e0-\u00ff0-9' ]+", " ", t.lower())
@@ -220,66 +220,66 @@ def jv_online_kind(t):
     return None
 
 
-def jv_online_cmd(orig, t):
-    """Handles 'jarvis be online', 'jarvis go offline', 'jarvis are you online'. Only when Jarvis is named."""
-    if not CONTESTO.get("jv_named"):
+def pt_online_cmd(orig, t):
+    """Handles 'cobra be online', 'cobra go offline', 'cobra are you online'. Only when Phetarc is named."""
+    if not CONTESTO.get("pt_named"):
         return False
-    kind = jv_online_kind(t)
+    kind = pt_online_kind(t)
     if kind is None:
         return False
-    CONTESTO["jv_nostore"] = True                   # 'again' must not replay the whole animation
+    CONTESTO["pt_nostore"] = True                   # 'again' must not replay the whole animation
     if kind == "ask":
-        if CONTESTO.get("jv_online"):
-            jarvis_say("Online, sir. All five nodes are linked. Say 'jarvis cerca <topic>' for a research summary.")
+        if CONTESTO.get("pt_online"):
+            phetarc_say("Online, sir. All five nodes are linked. Say 'cobra cerca <topic>' for a research summary.")
         else:
-            jarvis_say("Not online yet, sir. Say 'jarvis be online' and I'll bring the nodes up.")
+            phetarc_say("Not online yet, sir. Say 'cobra be online' and I'll bring the nodes up.")
         return True
     if kind == "off":
-        if CONTESTO.get("jv_online"):
-            CONTESTO["jv_online"] = False
-            jarvis_say("Going offline, sir. Nodes released. Say 'jarvis be online' whenever you need me linked again.")
+        if CONTESTO.get("pt_online"):
+            CONTESTO["pt_online"] = False
+            phetarc_say("Going offline, sir. Nodes released. Say 'cobra be online' whenever you need me linked again.")
         else:
-            jarvis_say("I'm already offline, sir.")
+            phetarc_say("I'm already offline, sir.")
         return True
-    if CONTESTO.get("jv_online"):
-        jarvis_say("Already online, sir. Let me show you the link once more.")
+    if CONTESTO.get("pt_online"):
+        phetarc_say("Already online, sir. Let me show you the link once more.")
     else:
-        jarvis_say("Initialising, sir. Bringing the nodes up...")
+        phetarc_say("Initialising, sir. Bringing the nodes up...")
     out()
-    jv_online_animation()
-    CONTESTO["jv_online"] = True
+    pt_online_animation()
+    CONTESTO["pt_online"] = True
     out()
-    out("  [ JARVIS ONLINE ]", GREEN)
-    jarvis_say("I'm online, sir. All five nodes are linked: files, games, PC, brain and security.")
-    jarvis_say("Ask me anything with 'jarvis search <topic>' and I'll look it up on the web, or say 'jarvis news' for the latest stories. "
+    out("  [ PHETARC ONLINE ]", GREEN)
+    phetarc_say("I'm online, sir. All five nodes are linked: files, games, PC, brain and security.")
+    phetarc_say("Ask me anything with 'cobra search <topic>' and I'll look it up on the web, or say 'cobra news' for the latest stories. "
                "Still read-only: I never change your files.")
     return True
 
 
 # ---- research ----
-JV_RS_EXTS = "txt|csv|tsv|json|py|md|log|ini|cfg|xml|png|jpg|jpeg|gif|bmp|zip|rar|7z|pdf|exe|dll|win|db|sqlite|bat|mp3|wav|ogg"
-JV_RS_FILE_WORDS = re.compile(r"\b(?:files?|folders?|directory|directories|cartella|cartelle|lines?|righe?|riga|rows?|chunks?|"
+PT_RS_EXTS = "txt|csv|tsv|json|py|md|log|ini|cfg|xml|png|jpg|jpeg|gif|bmp|zip|rar|7z|pdf|exe|dll|win|db|sqlite|bat|mp3|wav|ogg"
+PT_RS_FILE_WORDS = re.compile(r"\b(?:files?|folders?|directory|directories|cartella|cartelle|lines?|righe?|riga|rows?|chunks?|"
                               r"sprites?|rooms?|sounds?|hash|duplicat\w+|corrupt\w*|corrott\w*|selected|selezionat\w+|here|qui)\b")
-JV_RS_CONN = r"(?:\s+(?:about|on|for|su|sul|sulla|sullo|sui|sugli|di|riguardo a|riguardo|a proposito di|per))*"
-JV_RS_STRONG = (r"(?:ricercami|ricerca|research|look ?up|find out|find (?:some )?info(?:rmation)?|informati|approfondisci|"
+PT_RS_CONN = r"(?:\s+(?:about|on|for|su|sul|sulla|sullo|sui|sugli|di|riguardo a|riguardo|a proposito di|per))*"
+PT_RS_STRONG = (r"(?:ricercami|ricerca|research|look ?up|find out|find (?:some )?info(?:rmation)?|informati|approfondisci|"
                 r"dimmi tutto|tell me everything|cerca(?:mi)? (?:info|informazioni|notizie)|search (?:online|the web|the internet)|"
                 r"cerca (?:online|su internet|sul web|in rete))")
-JV_RS_WEAK = r"(?:cercami|cerca|cercare|search for|search|look for)"
-JV_IT_EN = {"memoria": "memory", "giochi": "games", "gioco": "game", "cartella": "folder", "disco": "disk",
+PT_RS_WEAK = r"(?:cercami|cerca|cercare|search for|search|look for)"
+PT_IT_EN = {"memoria": "memory", "giochi": "games", "gioco": "game", "cartella": "folder", "disco": "disk",
             "processore": "cpu", "sicurezza": "security", "rete": "network", "scheda": "card", "video": "video",
             "salvataggio": "save", "salvataggi": "saves", "aggiornamento": "update", "virus": "virus",
             "estensione": "extension", "programma": "program", "archivio": "archive", "immagine": "image"}
 
 
-def jv_rs_parse(t, sel, online=False):
+def pt_rs_parse(t, sel, online=False):
     """'cerca ram' / 'research sha256' -> (topic, strong) or None when it is really a file question
     (quotes, a file name or extension, 'in it', a selected file with a plain 'search for')."""
     s = re.sub(r"\s+", " ", t.lower().replace("\u2019", "'")).strip(" ,;:!?.")
     s = re.sub(r"^(?:(?:please|pls|per favore|ora|now|adesso|puoi|potresti|can you|could you|will you|mi)\s+)+", "", s)
-    m = re.match(r"^" + JV_RS_STRONG + JV_RS_CONN + r"\s+(.+)$", s)
+    m = re.match(r"^" + PT_RS_STRONG + PT_RS_CONN + r"\s+(.+)$", s)
     strong = bool(m)
     if not m:
-        m = re.match(r"^" + JV_RS_WEAK + JV_RS_CONN + r"\s+(.+)$", s)
+        m = re.match(r"^" + PT_RS_WEAK + PT_RS_CONN + r"\s+(.+)$", s)
     if not m or re.search(r"[\"\u201c\u201d`]", t):
         return None
     prefix = s[:m.start(1)]
@@ -287,7 +287,7 @@ def jv_rs_parse(t, sel, online=False):
     q = re.sub(r"\s+(?:please|pls|per favore|grazie|thanks|for me|per me)$", "", m.group(1)).strip(" ,;:!?.'\"")
     if not q:
         return None
-    if JV_RS_FILE_WORDS.search(q) or re.search(r"\.(?:" + JV_RS_EXTS + r")\b", q):
+    if PT_RS_FILE_WORDS.search(q) or re.search(r"\.(?:" + PT_RS_EXTS + r")\b", q):
         return None
     if re.match(r"^(?:the (?:word|text|string|phrase)|la parola|il testo|la stringa|la frase)\b", q):
         return None
@@ -300,8 +300,8 @@ def jv_rs_parse(t, sel, online=False):
     return q, strong
 
 
-def jv_web_get(lang, path, params=None):
-    """The ONLY place that touches the internet: a read-only https GET to Wikipedia (en or it), only while Jarvis
+def pt_web_get(lang, path, params=None):
+    """The ONLY place that touches the internet: a read-only https GET to Wikipedia (en or it), only while Phetarc
     is online, sending nothing but the search words. Returns the decoded JSON; raises OSError/ValueError on trouble."""
     import ssl
     import urllib.parse
@@ -311,23 +311,23 @@ def jv_web_get(lang, path, params=None):
     url = f"https://{lang}.wikipedia.org{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "JARVIS-research/1.0 (read-only lookup)",
+    req = urllib.request.Request(url, headers={"User-Agent": "PHETARC-research/1.0 (read-only lookup)",
                                                "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=6, context=ssl.create_default_context()) as r:
         return json.loads(r.read(300000).decode("utf-8", "replace"))
 
 
-def jv_web_summary(q, prefer_it=False):
+def pt_web_summary(q, prefer_it=False):
     """Wikipedia summary of a topic: ({'title','text','url'}, None) or (None, reason)."""
     problem = None
     for lang in (("it", "en") if prefer_it else ("en", "it")):
         try:
-            hit = jv_web_get(lang, "/w/api.php", {"action": "opensearch", "search": q, "limit": 1,
+            hit = pt_web_get(lang, "/w/api.php", {"action": "opensearch", "search": q, "limit": 1,
                                                   "format": "json", "redirects": "resolve"})
             if not hit[1]:
                 continue
             title = hit[1][0]
-            d = jv_web_get(lang, "/api/rest_v1/page/summary/" + title.replace(" ", "_").replace("/", "%2F"))
+            d = pt_web_get(lang, "/api/rest_v1/page/summary/" + title.replace(" ", "_").replace("/", "%2F"))
             text = re.sub(r"\s+", " ", d.get("extract") or "").strip()
             if text:
                 url = ((d.get("content_urls") or {}).get("desktop") or {}).get("page") or hit[3][0]
@@ -337,13 +337,13 @@ def jv_web_summary(q, prefer_it=False):
     return None, problem
 
 
-def jv_rs_first_sentence(text, limit=170):
+def pt_rs_first_sentence(text, limit=170):
     m = re.match(r"(.+?[.!?])(?:\s|$)", text.strip())
     s = m.group(1) if m else text.strip()
     return s if len(s) <= limit else s[:limit - 3].rstrip() + "..."
 
 
-def jv_rs_wrap(text, width, indent):
+def pt_rs_wrap(text, width, indent):
     lines, cur = [], ""
     for w in str(text).split():
         if cur and len(cur) + 1 + len(w) > width:
@@ -356,7 +356,7 @@ def jv_rs_wrap(text, width, indent):
     return [" " * indent + l for l in lines] or [""]
 
 
-def jv_rs_files(words, root, seconds=2.0):
+def pt_rs_files(words, root, seconds=2.0):
     """A read-only look around a folder (two levels deep, a few thousand entries at most): file and folder names that
     contain a search word, and the best lines of small text files. Returns (name hits, content hits)."""
     end = time.time() + seconds
@@ -376,7 +376,7 @@ def jv_rs_files(words, root, seconds=2.0):
                 if e.is_dir(follow_symlinks=False):
                     if any(w in low for w in words) and len(names) < 6:
                         names.append((os.path.relpath(e.path, root), "folder"))
-                    if depth < 2 and not low.startswith(".") and low != "jarvis_update" and not skip_dir(e.path):
+                    if depth < 2 and not low.startswith(".") and low != "phetarc_update" and not skip_dir(e.path):
                         stack.append((e.path, depth + 1))
                 elif e.is_file(follow_symlinks=False):
                     if os.path.abspath(e.path) == me:
@@ -400,25 +400,25 @@ def jv_rs_files(words, root, seconds=2.0):
     return names, content
 
 
-def jv_research_run(query, prefer_it=False):
+def pt_research_run(query, prefer_it=False):
     """Look the topic up in everything I know and in the current folder, then print a summary."""
     q = re.sub(r"\s+", " ", query).strip(" ,.;:!?\"'")
     qkey = q.lower().replace("'", "")
-    qkey = " ".join(JV_IT_EN.get(w, w) for w in qkey.split())
-    words = [w for w in re.findall(r"[a-z0-9.+#]+", qkey) if w not in JV_STOP and len(w) > 1]
-    terms = set(jv_terms(qkey))
+    qkey = " ".join(PT_IT_EN.get(w, w) for w in qkey.split())
+    words = [w for w in re.findall(r"[a-z0-9.+#]+", qkey) if w not in PT_STOP and len(w) > 1]
+    terms = set(pt_terms(qkey))
     found = []                                     # (label, text)
 
-    for g, txt in JV_GAMES_KB.items():             # games
+    for g, txt in PT_GAMES_KB.items():             # games
         if re.search(r"(?<![\w])" + re.escape(g) + r"(?![\w])", qkey):
-            found.append((g.title(), txt + f" Say 'jarvis open {g}' to start it."))
+            found.append((g.title(), txt + f" Say 'cobra open {g}' to start it."))
     scored = []                                    # glossary
-    for keys, txt in JV_KB:
+    for keys, txt in PT_KB:
         sc = 0.0
         for k in keys:
             if re.search(r"(?<![\w.])" + re.escape(k) + r"(?![\w])", qkey):
                 sc = max(sc, 3 + len(k) / 10)
-        ov = len(terms & set(jv_terms(txt)))
+        ov = len(terms & set(pt_terms(txt)))
         if sc == 0 and ov < 2:
             continue
         scored.append((sc + 0.6 * ov, keys[0], txt))
@@ -431,13 +431,13 @@ def jv_research_run(query, prefer_it=False):
             found.append(("Command " + fn.nome, f"{describe(fn.nome)}."))
             break
     try:
-        c = jv_compare(qkey)                       # 'ssd vs hdd'
+        c = pt_compare(qkey)                       # 'ssd vs hdd'
     except Exception:
         c = None
     if c:
         found.append(("Comparison", c))
     try:
-        hit = jv_faq_find(qkey, False)
+        hit = pt_faq_find(qkey, False)
     except Exception:
         hit = None
     if hit:
@@ -450,33 +450,33 @@ def jv_research_run(query, prefer_it=False):
     found = uniq[:5]
 
     web, web_problem = None, None
-    if not CONTESTO.get("jv_nolog"):               # (the maintenance test never goes to the internet)
-        web, web_problem = jv_web_summary(q, prefer_it)
+    if not CONTESTO.get("pt_nolog"):               # (the maintenance test never goes to the internet)
+        web, web_problem = pt_web_summary(q, prefer_it)
     root = os.getcwd()
     fwords = [w for w in words if len(w) >= 3] or words
-    names, content = jv_rs_files(fwords, root) if fwords else ([], [])
+    names, content = pt_rs_files(fwords, root) if fwords else ([], [])
     try:
         width = max(50, min(100, shutil.get_terminal_size((100, 30)).columns - 8))
     except (OSError, ValueError):
         width = 90
 
     if not found and not names and not content and not web:
-        jarvis_say(f"I searched my glossary, FAQ, games, commands and the files in this folder for '{safe(q)}', sir, "
-                   "and found nothing. I only know what I was taught: try a more specific word, or say 'jarvis examples'.")
-        if not CONTESTO.get("jv_nolog"):
-            jv_upd_log_miss("research: " + q)
+        phetarc_say(f"I searched my glossary, FAQ, games, commands and the files in this folder for '{safe(q)}', sir, "
+                   "and found nothing. I only know what I was taught: try a more specific word, or say 'cobra examples'.")
+        if not CONTESTO.get("pt_nolog"):
+            pt_upd_log_miss("research: " + q)
         return
-    jarvis_say(f"Research on '{safe(q)}' done, sir. Here is the summary:")
+    phetarc_say(f"Research on '{safe(q)}' done, sir. Here is the summary:")
     if web:
         out(f"  [{web['title']} - Wikipedia]", GREEN)
-        for l in jv_rs_wrap(" ".join(re.findall(r"[^.!?]+[.!?]+(?:\s|$)", web["text"])[:3]) or web["text"][:500], width, 4):
+        for l in pt_rs_wrap(" ".join(re.findall(r"[^.!?]+[.!?]+(?:\s|$)", web["text"])[:3]) or web["text"][:500], width, 4):
             out(l, CYAN)
         out("    " + web["url"], GRAY)
     elif web_problem:
         out("  (I could not reach the web just now, so this is only what I know offline.)", GRAY)
     for lab, txt in found:
         out(f"  [{safe(lab)}]", GREEN)
-        for l in jv_rs_wrap(txt, width, 4):
+        for l in pt_rs_wrap(txt, width, 4):
             out(l, CYAN)
     if names or content:
         out(f"  [In {safe(os.path.basename(root) or root)}]", GREEN)
@@ -487,39 +487,39 @@ def jv_research_run(query, prefer_it=False):
                 out(f"    {safe(rel)}:{n}  {line}", CYAN)
     parts = []
     if web:
-        parts.append(jv_rs_first_sentence(web["text"]))
+        parts.append(pt_rs_first_sentence(web["text"]))
     if found:
-        parts.append(jv_rs_first_sentence(found[0][1]) if not web else "Related: " + ", ".join(safe(l) for l, _ in found[:3]) + ".")
+        parts.append(pt_rs_first_sentence(found[0][1]) if not web else "Related: " + ", ".join(safe(l) for l, _ in found[:3]) + ".")
         if len(found) > 1 and not web:
             parts.append("Related: " + ", ".join(safe(l) for l, _ in found[1:4]) + ".")
     nf = len({r for r, _ in names} | {r for r, _ in content})
     if nf:
         parts.append(f"{nf} file(s) here mention it.")
     out()
-    jarvis_say("In short, sir: " + " ".join(parts))
+    phetarc_say("In short, sir: " + " ".join(parts))
     out("  (sources: " + ("Wikipedia, " if web else "") + "my glossary, FAQ, games and commands, plus names and small text "
         "files of the current folder; nothing was changed)", GRAY)
 
 
-def jv_research_cmd(orig, t, sel):
-    """'jarvis cerca ...' / 'jarvis research ...': a research summary, available while online."""
-    if not CONTESTO.get("jv_named"):
+def pt_research_cmd(orig, t, sel):
+    """'cobra cerca ...' / 'cobra research ...': a research summary, available while online."""
+    if not CONTESTO.get("pt_named"):
         return False
     if re.fullmatch(r"(?:please |per favore )?(?:cerca|search|research|ricerca|look up)", t.strip().lower()):
-        jarvis_say("Search for what, sir? Say 'jarvis cerca <topic>', for example 'jarvis cerca sha256'.")
+        phetarc_say("Search for what, sir? Say 'cobra cerca <topic>', for example 'cobra cerca sha256'.")
         return True
-    p = jv_rs_parse(t, sel, bool(CONTESTO.get("jv_online")))
+    p = pt_rs_parse(t, sel, bool(CONTESTO.get("pt_online")))
     if p is None:
         return False
-    if not CONTESTO.get("jv_online"):
-        jarvis_say("I'm not online yet, sir. Say 'jarvis be online' first, then ask me again and I'll research it.")
-        CONTESTO["jv_nostore"] = True
+    if not CONTESTO.get("pt_online"):
+        phetarc_say("I'm not online yet, sir. Say 'cobra be online' first, then ask me again and I'll research it.")
+        CONTESTO["pt_nostore"] = True
         return True
     try:
-        jv_research_run(p[0], bool(re.match(r"^(?:\w+\s+){0,2}(?:cerca\w*|ricerc\w*|informati|dimmi)\b", t.strip().lower())))
+        pt_research_run(p[0], bool(re.match(r"^(?:\w+\s+){0,2}(?:cerca\w*|ricerc\w*|informati|dimmi)\b", t.strip().lower())))
     except KeyboardInterrupt:
         out()
-        jarvis_say("Stopped, sir.")
+        phetarc_say("Stopped, sir.")
     return True
 
 

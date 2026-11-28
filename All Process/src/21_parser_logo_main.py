@@ -27,15 +27,15 @@ def esegui(riga):
         return
     nome = token[0]
     fn = CMDLETS.get(nome.lower())
-    if nome.lower() in ("help", "get-help", "man") and re.search(JV_NAMED_RE, riga, re.I):
-        rest = [a for a in token[1:] if not re.fullmatch(JV_NAMED_RE, a, re.I)]
-        if rest and not all(a.startswith("-") or a.lower() in CMDLETS for a in rest) and jarvis_interpret(riga):
-            return                          # 'help me jarvis': a request, not a help topic
-    if fn is not None and nome.lower() not in JV_NOT_NAMED_CMDS and re.search(JV_NAMED_RE, riga, re.I):
-        if jarvis_interpret(riga):          # 'jarvis' somewhere in the line: Jarvis answers first
+    if nome.lower() in ("help", "get-help", "man") and re.search(PT_NAMED_RE, riga, re.I):
+        rest = [a for a in token[1:] if not re.fullmatch(PT_NAMED_RE, a, re.I)]
+        if rest and not all(a.startswith("-") or a.lower() in CMDLETS for a in rest) and phetarc_interpret(riga):
+            return                          # 'help me cobra': a request, not a help topic
+    if fn is not None and nome.lower() not in PT_NOT_NAMED_CMDS and re.search(PT_NAMED_RE, riga, re.I):
+        if phetarc_interpret(riga):          # 'cobra' somewhere in the line: Phetarc answers first
             return
     if fn is None:
-        if jarvis_interpret(riga):
+        if phetarc_interpret(riga):
             return
         out(f"{nome} : The term '{nome}' is not recognized as the name of a cmdlet, "
             "function, script file, or operable program. Check the spelling of the "
@@ -50,7 +50,7 @@ def esegui(riga):
         out()
         close = difflib.get_close_matches(nome.lower(), list(CMDLETS), n=1, cutoff=0.6)
         if close:
-            jarvis_say(f"Did you mean '{close[0]}', sir?")
+            phetarc_say(f"Did you mean '{close[0]}', sir?")
             out()
         return
     try:
@@ -79,10 +79,10 @@ def carica_estensioni():
                 out(f"Errore caricando ext/{f}: {e}", RED)
 
 
-def jv_hl(buf):
-    """Colors of the line while you type: the command yellow, the word jarvis cyan, quoted text blue, the rest normal."""
+def pt_hl(buf):
+    """Colors of the line while you type: the command yellow, the word cobra cyan, quoted text blue, the rest normal."""
     def words(t, back):
-        return re.sub(r"(?i)\bjarvis\b", lambda x: CYAN + x.group(0) + back, t)
+        return re.sub(r"(?i)\b(?:cobra|phetarc)\b", lambda x: CYAN + x.group(0) + back, t)
     m = re.match(r"(\s*)(\S+)", buf)
     res, i, q, run = "", 0, None, ""
     if m:
@@ -101,10 +101,10 @@ def jv_hl(buf):
     return res + words(run, TEXT) + TEXT
 
 
-JV_HIST = []
+PT_HIST = []
 
 
-def jv_getkey():
+def pt_getkey():
     """One key: a character, or 'left' 'right' 'up' 'down' 'home' 'end' 'del' 'enter' 'bs' 'eof'."""
     if os.name == "nt":
         import msvcrt
@@ -154,7 +154,7 @@ def leggi_riga():
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         return input(prompt())
     base = f"PS {os.getcwd()}> "
-    buf, pos, hist, draft = "", 0, len(JV_HIST), ""
+    buf, pos, hist, draft = "", 0, len(PT_HIST), ""
     old = None
     if os.name != "nt":
         import termios
@@ -164,12 +164,12 @@ def leggi_riga():
 
     def draw():
         col = len(base) + pos
-        sys.stdout.write("\r" + TEXT + base + jv_hl(buf) + "\x1b[K\r" + (f"\x1b[{col}C" if col else ""))
+        sys.stdout.write("\r" + TEXT + base + pt_hl(buf) + "\x1b[K\r" + (f"\x1b[{col}C" if col else ""))
         sys.stdout.flush()
     try:
         draw()
         while True:
-            k = jv_getkey()
+            k = pt_getkey()
             if k == "enter":
                 break
             if k == "eof":
@@ -190,10 +190,10 @@ def leggi_riga():
             elif k == "end":
                 pos = len(buf)
             elif k in ("up", "down"):
-                if hist == len(JV_HIST):
+                if hist == len(PT_HIST):
                     draft = buf
-                hist = max(0, hist - 1) if k == "up" else min(len(JV_HIST), hist + 1)
-                buf = JV_HIST[hist] if hist < len(JV_HIST) else draft
+                hist = max(0, hist - 1) if k == "up" else min(len(PT_HIST), hist + 1)
+                buf = PT_HIST[hist] if hist < len(PT_HIST) else draft
                 pos = len(buf)
             elif len(k) == 1 and k >= " ":
                 buf, pos = buf[:pos] + k + buf[pos:], pos + 1
@@ -206,8 +206,8 @@ def leggi_riga():
             import termios
             termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
     sys.stdout.write(TEXT + "\n")
-    if buf.strip() and (not JV_HIST or JV_HIST[-1] != buf):
-        JV_HIST.append(buf)
+    if buf.strip() and (not PT_HIST or PT_HIST[-1] != buf):
+        PT_HIST.append(buf)
     return buf
 
 
@@ -218,32 +218,32 @@ def prompt():
     return testo + base + giallo
 
 
-# ---------------- START-UP LOGO: the spinning globe with J.A.R.V.I.S. fixed underneath ----------------
-# Same globe as 'jarvis be online' (jv_globe_rows). It only plays on a real terminal, so the start test of an
+# ---------------- START-UP LOGO: the spinning globe with P.H.E.T.A.R.C. fixed underneath ----------------
+# Same globe as 'cobra be online' (pt_globe_rows). It only plays on a real terminal, so the start test of an
 # update (which reads the output through a pipe) sees nothing new and the start speed is not affected.
-def jv_logo_bar(progress, cols, width=24):
+def pt_logo_bar(progress, cols, width=24):
     """The small loading bar under the title:  [██████░░░░░░░░░░░░░░░░░░]  42%   (progress 0..1)"""
     p = max(0.0, min(1.0, progress))
     full = int(round(width * p))
     cells = [("[", 0.5)] + [("\u2588", 0.95)] * full + [("\u2591", 0.3)] * (width - full) + [("]", 0.5)]
     cells += [(c, 0.75) for c in f" {int(round(p * 100)):3d}%"]
     pad = [(" ", 0.0)] * max(0, (cols - len(cells)) // 2)
-    return jv_paint(pad + cells, "cyan")
+    return pt_paint(pad + cells, "cyan")
 
 
-def jv_logo_lines(R, cols, angle, scan=-1, progress=None):
+def pt_logo_lines(R, cols, angle, scan=-1, progress=None):
     pad = [(" ", 0.0)] * max(0, (cols - (4 * R + 1)) // 2)
-    lines = [jv_paint(pad + row, "cyan") for row in jv_globe_rows(R, angle, scan)]
-    title = "J.A.R.V.I.S."
+    lines = [pt_paint(pad + row, "cyan") for row in pt_globe_rows(R, angle, scan)]
+    title = "P.H.E.T.A.R.C."
     lines.append("")
-    lines.append(jv_paint([(c, 0.95) for c in " " * max(0, (cols - len(title)) // 2) + title], "cyan"))
+    lines.append(pt_paint([(c, 0.95) for c in " " * max(0, (cols - len(title)) // 2) + title], "cyan"))
     if progress is not None:                                    # start-up only: a loading bar under the title
         lines.append("")
-        lines.append(jv_logo_bar(progress, cols))
+        lines.append(pt_logo_bar(progress, cols))
     return lines
 
 
-def jv_logo_show():
+def pt_logo_show():
     """Start-up: the window goes full screen, the globe spins in the middle of it, then shrinks and rises to the top
     while the window settles. Needs a real terminal (a pipe, e.g. the update start test, sees nothing of this)."""
     if not sys.stdout.isatty():
@@ -252,7 +252,7 @@ def jv_logo_show():
         before = shutil.get_terminal_size((100, 30))
     except (OSError, ValueError):
         before = os.terminal_size((100, 30))
-    if jv_launch_maximize_self():
+    if pt_launch_maximize_self():
         end = time.time() + 1.2                                 # wait until the console really has the new size
         while time.time() < end and shutil.get_terminal_size((100, 30)) == before:
             time.sleep(0.05)
@@ -262,7 +262,7 @@ def jv_logo_show():
         cols, rows = 100, 30
     Rs = 5 if rows >= 28 else 4 if rows >= 22 else 0
     if Rs == 0 or cols < 4 * Rs + 6:                            # a very small window: just the name
-        out("J.A.R.V.I.S.", CYAN)
+        out("P.H.E.T.A.R.C.", CYAN)
         out()
         return
     Rb = max(Rs, min((rows - 8) // 2, (cols - 6) // 4, 11))
@@ -272,7 +272,7 @@ def jv_logo_show():
     state = {"first": True}
 
     def draw(R, pad, angle, scan=-1, progress=None):
-        lines = [""] * pad + jv_logo_lines(R, cols, angle, scan, progress)
+        lines = [""] * pad + pt_logo_lines(R, cols, angle, scan, progress)
         lines += [""] * (screen - len(lines))
         if not state["first"]:
             sys.stdout.write("\x1b[%dA" % screen)
@@ -302,7 +302,7 @@ def jv_logo_show():
         sys.stdout.write("\x1b[?25h" + TEXT)
         sys.stdout.flush()
     sys.stdout.write("\x1b[2J\x1b[H")                           # 3) the same picture, now as the top of the window
-    for l in jv_logo_lines(Rs, cols, angle):
+    for l in pt_logo_lines(Rs, cols, angle):
         sys.stdout.write(l + "\x1b[K\n")
     sys.stdout.write(TEXT)
     sys.stdout.flush()
@@ -310,25 +310,26 @@ def jv_logo_show():
 
 
 def main():
-    if "--watch-daemon" in sys.argv[1:]:          # the background guard: no console, no Jarvis (see watch guard)
-        jv_watch_daemon()
+    if "--watch-daemon" in sys.argv[1:]:          # the background guard: no console, no Phetarc (see watch guard)
+        pt_watch_daemon()
         return
-    if "--guard-install" in sys.argv[1:] or "--guard-remove" in sys.argv[1:]:     # one double click, Jarvis stays closed
-        sys.exit(jv_watch_guard_cli("--guard-remove" in sys.argv[1:]))
+    if "--guard-install" in sys.argv[1:] or "--guard-remove" in sys.argv[1:]:     # one double click, Phetarc stays closed
+        sys.exit(pt_watch_guard_cli("--guard-remove" in sys.argv[1:]))
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
     os.system("")  # abilita i codici ANSI sul terminale di Windows
-    sys.stdout.write("\x1b]0;Jarvis PowerShell\x07" + BG + TEXT + "\x1b[2J\x1b[H")
-    jv_logo_show()
-    out("Jarvis PowerShell")
-    out("Copyright (C) DreeMux. Licensed under the GNU GPL v3 or later.")
+    sys.stdout.write("\x1b]0;Phetarc PowerShell\x07" + BG + TEXT + "\x1b[2J\x1b[H")
+    pt_logo_show()
+    out("Phetarc PowerShell")
+    out("Phetarc-Cobra v0.0.1")
+    out("Made by DreeMux - Made for People.")
     out()
     carica_estensioni()
-    jv_watch_start()
-    jarvis_greeting()
+    pt_watch_start()
+    phetarc_greeting()
     try:
         while True:
             try:
@@ -342,8 +343,8 @@ def main():
             esegui(riga)
     except SystemExit:
         pass
-    jv_watch_stop()
-    jv_voice_flush()
+    pt_watch_stop()
+    pt_voice_flush()
     sys.stdout.write("\x1b[0m\x1b[2J\x1b[H")
 
 

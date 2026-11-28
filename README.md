@@ -1,6 +1,6 @@
 <div align="center">
 
-# Jarvis PowerShell
+# Phetarc-Cobra
 
 ### A Windows-PowerShell-style terminal you can talk to.
 
@@ -9,34 +9,29 @@ Find your games, hunt corrupted files, inspect any file and update itself safely
 ![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 ![Python 3](https://img.shields.io/badge/python-3-yellow)
 ![Platform: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
-![Version 3.3.2](https://img.shields.io/badge/version-3.3.2-brightgreen)
+![Version 0.0.1](https://img.shields.io/badge/version-0.0.1-brightgreen)
 
 </div>
 
 ---
 
+> **A new beginning:** Jarvis-PowerShell is now **Phetarc-Cobra**, and versioning restarts at **v0.0.1**. The program is **Phetarc**; the word you type in commands is **`cobra`**. It needs a [fresh install](#coming-from-jarvis-powershell).
+
+---
+
 ## What is it?
 
-![Jarvis start screen and menu](docs/screenshot-start.png)
-*The start screen: Jarvis greets you, then you pick Proceed, Install Guard or Delete Guard.*
-
-![Jarvis answering a plain-language request](docs/screenshot-assistant.png)
-*Talk to it in plain language, or type PowerShell-style commands.*
-
-![Built-in red-team fuzzing (jarvis hack yourself)](docs/screenshot-hunter.png)
-*Jarvis attacks its own commands with over 1,200 hostile payloads to hunt for vulnerabilities, edge cases, and crashes.*
-
-**Jarvis PowerShell** is a terminal that behaves like Windows PowerShell (same colours, same cmdlets, same error messages) with an assistant built in. You can type `dir` and `cd` as usual, or just say what you need:
+**Phetarc** is a terminal that behaves like Windows PowerShell (same colours, same cmdlets, same error messages) with an assistant built in. You can type `dir` and `cd` as usual, or just say what you need:
 
 > *"find my games"* · *"scan this PC for corrupt files"* · *"what's in this folder?"* · *"open data.win"*
 
-It was written by **DreeMux** as a learning project and has grown over many versions from a 68 KB prototype into a modular program of about 11,000 lines. **Every version is kept in this repository**, so you can follow how it grew.
+It was written by **DreeMux** as a learning project and has grown over many versions from a 68 KB prototype into a modular program of about 11,000 lines. It started life as **Jarvis-PowerShell**.
 
 ## Why you might like it
 
 - **It understands sentences.** Plain-language requests (English, plus some Italian phrases) are matched to real tools, with no cloud needed for the built-in features.
 - **It reads, it doesn't touch.** By default nothing of yours is written, moved or deleted. The few exceptions are things you ask for explicitly ([see the list](#what-it-can-write-or-run)).
-- **It updates itself carefully.** `implement jarvis` runs **9 safety checks**, makes a backup and rolls back on failure.
+- **It updates itself carefully.** `implement cobra` runs **9 safety checks**, makes a backup and rolls back on failure.
 - **It tests itself.** `maintenance` runs a health check and **203 self-tests** on every command.
 - **Nothing to install.** Standard library only. Optional packages add extras.
 - **It is open.** GPL-3.0-or-later, plain Python, readable in one evening.
@@ -46,15 +41,15 @@ It was written by **DreeMux** as a learning project and has grown over many vers
 Start-up and first reply, lightly shortened:
 
 ```text
-JARVIS: JARVIS online. Good evening, sir.
-JARVIS: Hunter, game locator, file inspector and resource monitor are standing by.
+COBRA: PHETARC online. Good evening, sir.
+COBRA: Hunter, game locator, file inspector and resource monitor are standing by.
         Everything I do is read-only, except what you ask for: updating myself,
         starting a game or a program, or saving a report.
 [+] SECURITY  scan 0 violation(s)  |  100 protected  |  9 patch gates armed  |  0 backup(s)
-JARVIS: Type "help" for commands, or just tell me what you need.
+COBRA: Type "help" for commands, or just tell me what you need.
 
 PS C:\Users\you> find my games
-JARVIS: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads for data.win.
+COBRA: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads for data.win.
 ```
 
 ---
@@ -66,8 +61,8 @@ JARVIS: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads 
 - Errors are printed in the original PowerShell format, in red.
 
 ### Plain-language assistant
-- Type a sentence, or start it with `jarvis`.
-- Finds the `data.win` of your games in Steam, Epic, GOG, itch.io and Downloads, and starts a game with `jarvis open <game>`.
+- Type a sentence, or start it with `cobra`.
+- Finds the `data.win` of your games in Steam, Epic, GOG, itch.io and Downloads, and starts a game with `cobra open <game>`.
 - A small built-in knowledge base: maths, units, dates, a security glossary and how-tos.
 
 ### File tools ("port tools")
@@ -82,26 +77,26 @@ JARVIS: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads 
 | `undersopic.key` | Finds the direct `data.win` of downloaded GameMaker games |
 
 ### Safe self-update
-- `implement jarvis` checks: valid source, checksum, syntax, data block, security scan, updater intact, commands kept, start test, start speed. A backup is made first.
+- `implement cobra` checks: valid source, checksum, syntax, data block, security scan, updater intact, commands kept, start test, start speed. A backup is made first.
 - Downloads need `https` and a SHA-256 hash.
 - `security` shows an integrity report of the program.
 
 ### Self-testing & red-team fuzzing
 - `maintenance` runs a full health check and 203 automated self-tests across every command.
-- `jarvis hack yourself` throws over 1,200 hostile payloads at Jarvis's own command parser and handlers to catch crashes, edge cases, and injection flaws before anything else can.
+- `cobra hack yourself` throws over 1,200 hostile payloads at Phetarc's own command parser and handlers to catch crashes, edge cases, and injection flaws before anything else can.
 
 ### Online features (only when you ask)
 - **Chrome mode** opens plain `https` pages (e-mail, Canva, YouTube search...). It never types, clicks or reads pages.
-- `jarvis search <topic>` also asks Wikipedia, and `jarvis news` reads RSS feeds.
+- `cobra search <topic>` also asks Wikipedia, and `cobra news` reads RSS feeds.
 - **Voice** (optional, `voice on`, needs `pyttsx3`) is silent until you ask.
 
-### Screen Watch (v3.1.0+, Windows only)
+### Screen Watch (Windows only)
 - Notices when someone may be watching your screen: Remote Desktop, VNC, TeamViewer, Zoom screen sharing, Chrome Remote Desktop, Quick Assist...
-- Pauses Jarvis and opens a warning window. An optional **guard** runs at Windows start-up, even when Jarvis is closed.
+- Pauses Phetarc and opens a warning window. An optional **guard** runs at Windows start-up, even when Phetarc is closed.
 - The **shield** reacts to a viewer by acting on Firefox. **By default it ends Firefox immediately, without asking you to save.** Change that with `watch shield hide`, `minimize`, `close` or `off`.
 
-### Claude Code bridge (v3.2.0+)
-- A request Jarvis cannot answer locally is handed to the installed [Claude Code](https://claude.com/claude-code) CLI with all tools disabled (a text answer only).
+### Claude Code bridge
+- A request Phetarc cannot answer locally is handed to the installed [Claude Code](https://claude.com/claude-code) CLI with all tools disabled (a text answer only).
 - It needs Claude Code installed and logged in with **your own account**. The text of the request is sent to Anthropic's servers.
 - It is **on by default**. Turn it off with `claude off`.
 
@@ -135,37 +130,47 @@ All Process/
   launcher.py       the start menu
 LICENSE             GNU General Public License v3 (full text)
 NOTICE              copyright and license summary
+SECURITY.md         how to report a security problem
 ```
 
-Edit the modules in `src/`, then start Jarvis again: `build.py` rebuilds `pwsh.py` for you. `python build.py --check` tells you whether `src/` and `pwsh.py` match.
+Edit the modules in `src/`, then start Phetarc again: `build.py` rebuilds `pwsh.py` for you. `python build.py --check` tells you whether `src/` and `pwsh.py` match.
 
 ## Versions
 
-Every version is a tagged commit: browse the [Releases](../../releases) and [tags](../../tags), or go back in time with `git checkout v2.5.4`. Names like *stable*, *obsolete* or *unstable* are the author's own labels for each build.
+**v0.0.1** is the first release under the new name (`Phetarc-Cobra v4.0.0 -> v0.0.1`). It is based on Jarvis-PowerShell 3.3.2. Older builds keep their original name and numbers: browse the [Releases](../../releases) and [tags](../../tags). Names like *stable*, *obsolete* or *unstable* are the author's own labels for each build.
 
 | Version | Notes |
 |---|---|
-| **v0.1 to v2.5.4** | A single file, `pwsh.py`, growing from 68 KB to 493 KB. The 2.5.x builds focus on security. |
-| **v3.0.0** | First modular version: `src/` + `build.py`, same behaviour as 2.5.4. |
-| **v3.1.0 to v3.1.3** | Screen Watch, the always-on guard and the Firefox shield. |
-| **v3.2.0** | Claude Code bridge. *Known issue:* the built-in security scan reports 1 violation (fixed in 3.3.2). |
-| **v3.3.0, v3.3.1** | New start menu (`launcher.py`) and the `All Process/` folder layout. *Known issue:* same security-scan report, fixed in 3.3.2. |
-| **v3.3.2** | **Current.** Security-scan fix: 0 violations, 203 of 203 self-tests pass. |
+| **Phetarc-Cobra v0.0.1** | **Current.** New name, commands use `cobra`, new data folder and variable names. 203 of 203 self-tests pass on Linux. |
+| **Jarvis v3.3.0 to v3.3.2** | New start menu and `All Process/` folder layout; 3.3.2 fixed a security-scan report. |
+| **Jarvis v3.2.0** | Claude Code bridge. |
+| **Jarvis v3.1.0 to v3.1.3** | Screen Watch, the always-on guard and the Firefox shield. |
+| **Jarvis v3.0.0** | First modular version: `src/` + `build.py`. |
+| **Jarvis v0.1 to v2.5.4** | A single file, `pwsh.py`. |
 
 Builds 3.2.1 to 3.2.4 were not kept.
+
+## Coming from Jarvis-PowerShell
+
+The old version cannot update itself to this one.
+
+1. If the screen guard is on, run `watch guard off` in the **old** version first.
+2. Download Phetarc-Cobra and install it from scratch.
+3. Type `cobra` where you used to type `jarvis`.
+4. Data now lives in `phetarc_update/`, and `JARVIS_*` environment variables are now `PHETARC_*`.
 
 ---
 
 ## What it can write or run
 
-Jarvis is read-only except for these things:
+Phetarc is read-only except for these things:
 
-- `implement jarvis` replaces `pwsh.py` with an update, after the safety checks and with a backup.
-- `jarvis open <game>` and `launch <file>` start a program you name (no shell, no administrator rights).
+- `implement cobra` replaces `pwsh.py` with an update, after the safety checks and with a backup.
+- `cobra open <game>` and `launch <file>` start a program you name (no shell, no administrator rights).
 - `extract.key` saves a **new** report file in your Downloads folder.
-- It keeps a list of sentences it did not understand, plus logs and settings, in a `jarvis_update/` folder next to `pwsh.py`.
+- It keeps a list of sentences it did not understand, plus logs and settings, in a `phetarc_update/` folder next to `pwsh.py`.
 - Screen Watch can install one launcher file in your Windows Startup folder (`watch guard on`, or *Install Guard* in the menu) and remove it again (`watch guard off`, or *Delete Guard*).
-- With the Claude Code bridge on, requests Jarvis cannot answer leave your PC (see above).
+- With the Claude Code bridge on, requests Phetarc cannot answer leave your PC (see above).
 
 ## Disclaimer
 
@@ -173,13 +178,13 @@ This software comes with **absolutely no warranty** (see the license). Screen Wa
 
 ## About
 
-Jarvis PowerShell is a learning project by **DreeMux**, written with the help of AI coding tools. Found a bug or have an idea? Please open an issue. If you like it, a ⭐ helps others find it.
+Phetarc is a learning project by **DreeMux**, written with the help of AI coding tools. Found a bug or have an idea? Please open an issue. If you like it, a ⭐ helps others find it.
 
-It is not affiliated with or endorsed by Microsoft (Windows PowerShell), Marvel or Disney (the name J.A.R.V.I.S.), Anthropic (Claude Code) or any game publisher. Early versions imitate the Windows PowerShell start-up banner, for look and feel only.
+It is not affiliated with or endorsed by Microsoft (Windows PowerShell), Anthropic (Claude Code) or any game publisher. Early versions imitate the Windows PowerShell start-up banner, for look and feel only.
 
 ## Found a bug?
 
-Please open an [issue](https://github.com/DreeMux/Jarvis-PowerShell/issues), or write to
+Please open an [issue](../../issues), or write to
 **DreeMux.dev@gmail.com**. Tell me which version you use, what you typed and what
 happened. Thank you!
 

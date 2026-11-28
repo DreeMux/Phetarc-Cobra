@@ -1,34 +1,34 @@
-# ---------------- JARVIS brain: small talk, knowledge, typo repair, "again" ----------------
-JV_FILLER = {"yo", "hey", "hi", "hello", "hiya", "sup", "ok", "okay", "big", "bro", "brother", "buddy", "pal", "mate",
+# ---------------- PHETARC brain: small talk, knowledge, typo repair, "again" ----------------
+PT_FILLER = {"yo", "hey", "hi", "hello", "hiya", "sup", "ok", "okay", "big", "bro", "brother", "buddy", "pal", "mate",
              "dude", "man", "my", "mister", "mr", "sir", "boss", "chief", "please", "pls", "just", "so", "then", "now",
              "oh", "ah", "uh", "um", "hm", "hmm", "well", "ehi", "ehy", "ciao", "caro", "amico", "fratello", "bello",
              "raga", "ragazzo", "really", "very", "super", "yeah"}
-JV_SUGGEST = ["find my games", "scan this PC for corrupt files", "open <file>", "select <file>", "read <file>",
-              "jarvis open <game>", "how many lines", "first 20 lines", "search for <word>", "sha256", "is it corrupt",
+PT_SUGGEST = ["find my games", "scan this PC for corrupt files", "open <file>", "select <file>", "read <file>",
+              "cobra open <game>", "how many lines", "first 20 lines", "search for <word>", "sha256", "is it corrupt",
               "biggest files", "find all png files", "duplicates", "modified today", "free disk space", "status",
-              "what time is it", "go in maintenance", "implement jarvis", "examples", "what is a dll",
+              "what time is it", "go in maintenance", "implement cobra", "examples", "what is a dll",
               "calculate 15% of 80", "convert 5 km to miles", "how many days until christmas", "tell me a joke",
               "what does dir do", "tell me about undertale", "security status", "again", "what didn't you understand",
               "be online", "cerca <topic>", "go offline", "news", "news war",
               "open chrome", "open chrome account", "open email", "open canva", "close chrome mode"]
 
 
-def jv_pick(*opts):
+def pt_pick(*opts):
     return random.choice(opts)
 
 
-def jv_chat(orig, t):
-    """Small talk: praise, greetings, nicknames ('yo big jarvis'), jokes, moods. Only when Jarvis is named."""
+def pt_chat(orig, t):
+    """Small talk: praise, greetings, nicknames ('yo big cobra'), jokes, moods. Only when Phetarc is named."""
     words = re.findall(r"[a-zà-ÿ0-9']+", t.lower())
     if not words or len(words) > 9:
         return False
-    core = [w for w in words if w not in JV_FILLER]
+    core = [w for w in words if w not in PT_FILLER]
     s = " ".join(core).replace("'", "").strip()
     raw = " ".join(words).replace("'", "")
 
     def say(*opts):
-        jarvis_say(jv_pick(*opts))
-        CONTESTO["jv_nostore"] = True
+        phetarc_say(pt_pick(*opts))
+        CONTESTO["pt_nostore"] = True
         return True
     if raw in ("ok", "okay", "k", "kk", "okey"):
         return say("Noted, sir.", "Very good, sir.")
@@ -63,7 +63,7 @@ def jv_chat(orig, t):
                    "My favorite file is an empty one, sir. Zero bytes and still it causes trouble.",
                    "I tried to catch some fog earlier, sir. I mist.")
     if re.match(r"^(?:im bored|bored|i am bored|mi annoio|sono annoiato|noia)\b", s):
-        return say("Might I suggest a game, sir? Say 'jarvis open <game>', or 'find my games' to see what you have.",
+        return say("Might I suggest a game, sir? Say 'cobra open <game>', or 'find my games' to see what you have.",
                    "Shall I find something to play, sir? Try 'find my games'.")
     if re.match(r"^(?:are you there|you there|still there|wake up|are you awake|sei li|ci sei|svegliati|"
                 r"can you hear me|mi senti|hello are you there)\b", s):
@@ -86,14 +86,14 @@ def jv_chat(orig, t):
                                       r"doesnt work|non va|non funziona|fa schifo|scarso|inutile)\b", s):
         return say("My apologies, sir. Tell me what went wrong and I'll learn from it. "
                    "Or say 'go in maintenance' and I'll test every command.")
-    return jv_chat_more(s, raw, words)
+    return pt_chat_more(s, raw, words)
 
 
-def jv_chat_more(s, raw, words):
+def pt_chat_more(s, raw, words):
     """More small talk: slang praise, laughter, moods, questions about me, offers, vague requests."""
     def say(*opts):
-        jarvis_say(jv_pick(*opts))
-        CONTESTO["jv_nostore"] = True
+        phetarc_say(pt_pick(*opts))
+        CONTESTO["pt_nostore"] = True
         return True
     if len(words) > 7:
         return False
@@ -118,7 +118,7 @@ def jv_chat_more(s, raw, words):
         return say("Quite sure, sir. And if I am wrong, say 'go in maintenance' and I'll check myself.",
                    "Yes, sir. Though I welcome corrections.")
     if re.match(r"^(?:whats your name|what is your name|your name|what do they call you|come ti chiami|come ti chiamano)\b", s):
-        return say("JARVIS, sir: your PowerShell assistant. A program, not a person, but at your service.")
+        return say("PHETARC, sir: your PowerShell assistant. A program, not a person, but at your service.")
     if re.match(r"^(?:how old are you|when were you born|quanti anni hai|when were you made|are you old)\b", s):
         return say("Younger than your Downloads folder, sir. I was built one request at a time, in this very session.")
     if re.match(r"^(?:do you (?:sleep|eat|dream|get tired)|dormi|mangi|sogni|sei stanco)\b", s):
@@ -160,11 +160,11 @@ def jv_chat_more(s, raw, words):
     return False
 
 
-JV_KB = []
+PT_KB = []
 
 
-def jv_kb(keys, text):
-    JV_KB.append((tuple(k.lower() for k in keys.split("|")), text))
+def pt_kb(keys, text):
+    PT_KB.append((tuple(k.lower() for k in keys.split("|")), text))
 
 
 for _k, _t in (
@@ -256,8 +256,8 @@ for _k, _t in (
     ("cmdlet", "A PowerShell command, named Verb-Noun like Get-ChildItem."),
     ("python", "The programming language I'm written in."),
     ("read-only|readonly|read only", "Looking without touching: I open files to read them, never to change, move or delete."),
-    ("backup", "A copy kept safe. Before I update myself, I save the old version in jarvis_update/backups."),
-    ("quarantine", "A holding folder. A refused update goes to jarvis_update/rejected instead of being run."),
+    ("backup", "A copy kept safe. Before I update myself, I save the old version in phetarc_update/backups."),
+    ("quarantine", "A holding folder. A refused update goes to phetarc_update/rejected instead of being run."),
     ("rollback", "Going back to the previous version if something fails. My updater does it automatically."),
     ("path", "The address of a file, like C:\\Users\\you\\Downloads\\file.txt."),
     ("folder|directory", "A container for files and other folders."),
@@ -271,9 +271,9 @@ for _k, _t in (
     ("api", "A set of rules that lets one program ask another for something."),
     ("pip", "Python's package installer: pip install psutil."),
 ):
-    jv_kb(_k, _t)
+    pt_kb(_k, _t)
 
-JV_GAMES_KB = {
+PT_GAMES_KB = {
     "undertale": "Undertale (2015) is a role-playing game by Toby Fox, made in GameMaker. You can fight or spare every "
                  "enemy, and the story reacts to your choices.",
     "deltarune": "Deltarune is Toby Fox's follow-up to Undertale, released in chapters and made in GameMaker. Each "
@@ -284,7 +284,7 @@ JV_GAMES_KB = {
                       "situations that slowly turn dangerous.",
 }
 
-JV_UNITS = {}
+PT_UNITS = {}
 for _cat, _base, _table in (
     ("length", "m", {"mm|millimeter|millimeters|millimetre|millimetres|millimetri": 0.001, "cm|centimeter|centimeters|centimetre|centimetres|centimetri": 0.01,
                      "m|meter|meters|metre|metres|metri|metro": 1.0, "km|kilometer|kilometers|kilometre|kilometres|chilometri|chilometro": 1000.0,
@@ -305,19 +305,19 @@ for _cat, _base, _table in (
 ):
     for _names, _f in _table.items():
         for _n in _names.split("|"):
-            JV_UNITS[_n] = (_cat, _f)
+            PT_UNITS[_n] = (_cat, _f)
 
-JV_MONTHS = {"january": 1, "jan": 1, "gennaio": 1, "february": 2, "feb": 2, "febbraio": 2, "march": 3, "mar": 3, "marzo": 3,
+PT_MONTHS = {"january": 1, "jan": 1, "gennaio": 1, "february": 2, "feb": 2, "febbraio": 2, "march": 3, "mar": 3, "marzo": 3,
              "april": 4, "apr": 4, "aprile": 4, "may": 5, "maggio": 5, "june": 6, "jun": 6, "giugno": 6, "july": 7,
              "jul": 7, "luglio": 7, "august": 8, "aug": 8, "agosto": 8, "september": 9, "sep": 9, "sept": 9,
              "settembre": 9, "october": 10, "oct": 10, "ottobre": 10, "november": 11, "nov": 11, "novembre": 11,
              "december": 12, "dec": 12, "dicembre": 12}
-JV_HOLIDAYS = {"christmas": (12, 25), "xmas": (12, 25), "natale": (12, 25), "new year": (1, 1), "new years": (1, 1),
+PT_HOLIDAYS = {"christmas": (12, 25), "xmas": (12, 25), "natale": (12, 25), "new year": (1, 1), "new years": (1, 1),
                "new year s day": (1, 1), "capodanno": (1, 1), "halloween": (10, 31), "valentine": (2, 14),
                "valentines day": (2, 14), "san valentino": (2, 14), "ferragosto": (8, 15)}
 
 
-def jv_calc(txt):
+def pt_calc(txt):
     """Evaluate a maths phrase safely (own tiny parser, no eval). Returns a number, None (not maths) or raises."""
     import ast
     x = txt.lower().strip().rstrip("?= ")
@@ -367,7 +367,7 @@ def jv_calc(txt):
     return ev(node)
 
 
-def jv_numfmt(v):
+def pt_numfmt(v):
     if isinstance(v, float):
         if v != v or v in (float("inf"), float("-inf")):
             return str(v)
@@ -377,7 +377,7 @@ def jv_numfmt(v):
     return f"{v:,}"
 
 
-def jv_date(txt, today):
+def pt_date(txt, today):
     """(date, had_no_year) for 'christmas', '25/12/2026', '2026-12-25', '25 december', 'tomorrow'..., or None."""
     from datetime import date, timedelta
     x = txt.lower().strip().strip("?.! ")
@@ -391,8 +391,8 @@ def jv_date(txt, today):
         return today + timedelta(days=1), False
     if x in ("yesterday", "ieri"):
         return today - timedelta(days=1), False
-    if x.replace("'", " ").strip() in JV_HOLIDAYS:
-        mo, da = JV_HOLIDAYS[x.replace("'", " ").strip()]
+    if x.replace("'", " ").strip() in PT_HOLIDAYS:
+        mo, da = PT_HOLIDAYS[x.replace("'", " ").strip()]
         return date(today.year, mo, da), True
     try:
         m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", x)
@@ -404,11 +404,11 @@ def jv_date(txt, today):
             y = y + 2000 if y < 100 else y
             return date(y, int(m.group(2)), int(m.group(1))), m.group(3) is None
         m = re.fullmatch(r"(\d{1,2}) ([a-z]+)(?: (\d{4}))?", x)
-        if m and m.group(2) in JV_MONTHS:
-            return date(int(m.group(3)) if m.group(3) else today.year, JV_MONTHS[m.group(2)], int(m.group(1))), m.group(3) is None
+        if m and m.group(2) in PT_MONTHS:
+            return date(int(m.group(3)) if m.group(3) else today.year, PT_MONTHS[m.group(2)], int(m.group(1))), m.group(3) is None
         m = re.fullmatch(r"([a-z]+) (\d{1,2})(?: (\d{4}))?", x)
-        if m and m.group(1) in JV_MONTHS:
-            return date(int(m.group(3)) if m.group(3) else today.year, JV_MONTHS[m.group(1)], int(m.group(2))), m.group(3) is None
+        if m and m.group(1) in PT_MONTHS:
+            return date(int(m.group(3)) if m.group(3) else today.year, PT_MONTHS[m.group(1)], int(m.group(2))), m.group(3) is None
     except ValueError:
         return None
     return None
@@ -475,7 +475,7 @@ for _k, _t in (
     ("vc redist|vcredist|visual c++", "Microsoft runtime libraries that many programs need. A missing one gives 'vcruntime140.dll not found' errors."),
     ("dotnet|.net", "Microsoft's framework: many Windows programs need the right version installed."),
     ("terminal|console|command line|cli", "A text window where you give commands to the computer. You are in one right now."),
-    ("shell", "The program that reads the commands you type: here, this Jarvis PowerShell."),
+    ("shell", "The program that reads the commands you type: here, this Phetarc PowerShell."),
     ("variable", "A named box in a program that holds a value."),
     ("function", "A named block of code that does one job and can be used again and again."),
     ("loop", "Code that repeats until a condition is met."),
@@ -512,9 +512,9 @@ for _k, _t in (
     ("thread|multithreading", "A line of work inside a program. More threads let a CPU do several things at once."),
     ("cores|core", "Independent processing units inside a CPU. More cores help with many tasks at once."),
 ):
-    jv_kb(_k, _t)
+    pt_kb(_k, _t)
 
-JV_GAMES_KB.update({
+PT_GAMES_KB.update({
     "cry of fear": "Cry of Fear is a free psychological survival-horror game made as a Half-Life mod, later standalone, by Team Psykskallar. It is dark and has strong themes.",
     "fear to fathom": "Fears to Fathom is a series of short first-person horror games where ordinary situations turn dangerous. Each episode is its own game.",
     "fears to fathom": "Fears to Fathom is a series of short first-person horror games where ordinary situations turn dangerous. Each episode is its own game.",

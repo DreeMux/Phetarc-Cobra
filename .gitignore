@@ -2,13 +2,18 @@
 __pycache__/
 *.pyc
 
-# Jarvis runtime data: logs, heartbeats, settings, backups, reports (personal, recreated automatically)
-jarvis_update/
-jarvis_exports/
+# Phetarc runtime data: logs, heartbeats, settings, backups, reports (personal, recreated automatically)
+phetarc_update/
+phetarc_exports/
 backup/
 *.log
 *.hb
 screenwatch.json
+*.ptnew
+
+# Leftovers from Jarvis-PowerShell (old personal data: never commit)
+jarvis_update/
+jarvis_exports/
 
 # Editors / OS
 .vscode/

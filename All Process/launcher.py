@@ -14,14 +14,14 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""launcher.py - the Jarvis start screen (black background, terminal font, machine-style typing).
+"""launcher.py - the Phetarc start screen (black background, terminal font, machine-style typing).
 
 Autore: DreeMux
 
 Lo lancia start.bat. Mostra il messaggio di benvenuto "scritto da una macchina" e un menu:
-    Install Guard   ->  guardia sempre attiva (parte con Windows, anche a Jarvis chiuso)
+    Install Guard   ->  guardia sempre attiva (parte con Windows, anche a Phetarc chiuso)
     Delete Guard    ->  toglie la guardia
-    Proceed         ->  allinea i moduli (build.py --auto) e apre Jarvis
+    Proceed         ->  allinea i moduli (build.py --auto) e apre Phetarc
     Exit            ->  esce
 
 Comandi: frecce su/giu' + INVIO, oppure i tasti 1-4.  Un tasto qualsiasi durante la scrittura la salta.
@@ -53,9 +53,9 @@ LEFT = ESC + "[D"
 BLOCK = "█"
 
 MENU = [
-    ("Install Guard", "Always-on screen guard: it starts with Windows, even if Jarvis is closed."),
+    ("Install Guard", "Always-on screen guard: it starts with Windows, even if Phetarc is closed."),
     ("Delete Guard", "Removes the guard: it will not start with Windows any more."),
-    ("Proceed", "Opens Jarvis."),
+    ("Proceed", "Opens Phetarc."),
     ("Exit", "Closes this window."),
 ]
 
@@ -263,7 +263,7 @@ def run_with_dots(args, label):
 
 def sync_modules():
     """build.py --auto: the same check START.bat used to do. 0 = ok, 1 = error, 2 = warning."""
-    rc, lines = run_with_dots([BUILD, "--auto"], "Checking Jarvis modules")
+    rc, lines = run_with_dots([BUILD, "--auto"], "Checking Phetarc modules")
     for ln in lines:
         say_fast("  " + ln, RED if rc == 1 else (YELLOW if rc == 2 else DIM))
     return rc
@@ -285,16 +285,16 @@ def guard(remove):
 
 
 def proceed():
-    """Returns None to go back to the menu, or the exit code of Jarvis."""
-    say("Great. Let me get Jarvis ready.")
+    """Returns None to go back to the menu, or the exit code of Phetarc."""
+    say("Great. Let me get Phetarc ready.")
     rc = sync_modules()
     if rc == 1:
-        say("Jarvis will NOT start: fix the error above and try again.", RED)
+        say("Phetarc will NOT start: fix the error above and try again.", RED)
         return None
     if rc == 2:
         say("There is a warning (see above). Starting anyway.", YELLOW)
         pause(1.5)
-    say("Starting Jarvis...")
+    say("Starting Phetarc...")
     pause(0.6)
     w(RESET + CLEAR + SHOW)
     env = dict(os.environ, PYTHONUTF8="1")
@@ -305,7 +305,7 @@ def proceed():
         except KeyboardInterrupt:
             continue
     if code:
-        print(f"\n  Jarvis closed with an error (code {code}).")
+        print(f"\n  Phetarc closed with an error (code {code}).")
         try:
             input("  Press ENTER to close. ")
         except (EOFError, KeyboardInterrupt):
@@ -316,13 +316,13 @@ def proceed():
 # ---------------------------------------------------------------- main
 def main():
     setup_terminal()
-    if not sys.stdin.isatty() or not sys.stdout.isatty():      # no real console: skip the show, just open Jarvis
+    if not sys.stdin.isatty() or not sys.stdout.isatty():      # no real console: skip the show, just open Phetarc
         return subprocess.call([sys.executable, PWSH], cwd=HERE)
     state = raw_on()
     try:
         w(BLACK_BG + CLEAR + HIDE)
         w("\n")
-        for line in ("  J . A . R . V . I . S", "  " + "─" * 40):
+        for line in ("  P . H . E . T . A . R . C", "  " + "─" * 40):
             w(GREEN + line + RESET + BLACK_BG + "\n")
             time.sleep(0.12)
         w("\n")

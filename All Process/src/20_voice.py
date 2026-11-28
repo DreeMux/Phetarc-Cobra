@@ -1,12 +1,12 @@
-# ---------------- VOICE (optional): JARVIS speaks only when you ask ----------------
-# 'voice on' makes JARVIS read his own lines aloud, 'voice off' silences him. Every session starts SILENT.
+# ---------------- VOICE (optional): PHETARC speaks only when you ask ----------------
+# 'voice on' makes PHETARC read his own lines aloud, 'voice off' silences him. Every session starts SILENT.
 # It uses pyttsx3 (pip install pyttsx3): free, local and offline - it only talks to the speech engine of this PC
 # (SAPI5 on Windows, NSSpeechSynthesizer on macOS, espeak on Linux). Nothing is recorded, saved or sent anywhere.
-JV_VOICE = {"on": False, "q": None, "thread": None, "ready": None, "engine": None, "err": None,
+PT_VOICE = {"on": False, "q": None, "thread": None, "ready": None, "engine": None, "err": None,
             "name": "", "english": True}
 
 
-def jv_voice_clean(msg):
+def pt_voice_clean(msg):
     """The text to read aloud: no colour codes, file paths said as 'a file path', and not too long."""
     s = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", str(msg))
     s = re.sub(r"(?:[A-Za-z]:)?(?:[\\/][^\s\\/]+){2,}", "a file path", s)
@@ -18,7 +18,7 @@ def jv_voice_clean(msg):
     return s
 
 
-def jv_voice_worker(st):
+def pt_voice_worker(st):
     """Runs in its own thread: the speech engine lives here, so a long sentence never freezes the prompt."""
     eng = None
     try:
@@ -32,7 +32,7 @@ def jv_voice_worker(st):
         eng = pyttsx3.init()
         eng.setProperty("rate", 175)
         pick = None
-        for v in eng.getProperty("voices") or []:       # JARVIS talks English: prefer an English voice
+        for v in eng.getProperty("voices") or []:       # PHETARC talks English: prefer an English voice
             blob = (str(getattr(v, "name", "")) + " " + str(getattr(v, "id", "")) + " "
                     + str(getattr(v, "languages", ""))).lower()
             if "english" in blob or "en-" in blob or "en_" in blob:
@@ -62,13 +62,13 @@ def jv_voice_worker(st):
             st["q"].task_done()
 
 
-def jv_voice_start():
+def pt_voice_start():
     """Starts the speech engine the first time it is needed. True when it is ready."""
-    st = JV_VOICE
+    st = PT_VOICE
     if st["thread"] is not None and st["thread"].is_alive() and st["engine"] is not None:
         return True
     st.update(q=queue.Queue(), ready=threading.Event(), engine=None, err=None, name="", english=True)
-    th = threading.Thread(target=jv_voice_worker, args=(st,), name="jarvis-voice", daemon=True)
+    th = threading.Thread(target=pt_voice_worker, args=(st,), name="cobra-voice", daemon=True)
     st["thread"] = th
     th.start()
     st["ready"].wait(10)
@@ -79,19 +79,19 @@ def jv_voice_start():
     return True
 
 
-def jv_voice_say(msg):
-    """Called by every JARVIS line. Silent unless the voice was switched on."""
-    st = JV_VOICE
+def pt_voice_say(msg):
+    """Called by every PHETARC line. Silent unless the voice was switched on."""
+    st = PT_VOICE
     if not st["on"] or st["q"] is None:
         return
-    text = jv_voice_clean(msg)
+    text = pt_voice_clean(msg)
     if text:
         st["q"].put(text)
 
 
-def jv_voice_flush(seconds=5):
+def pt_voice_flush(seconds=5):
     """On exit: let the last sentence finish (only when the voice is on)."""
-    st = JV_VOICE
+    st = PT_VOICE
     if not st["on"] or st["q"] is None:
         return
     end = time.time() + seconds
@@ -99,16 +99,16 @@ def jv_voice_flush(seconds=5):
         time.sleep(0.05)
 
 
-def jv_voice_set(on):
+def pt_voice_set(on):
     """Switch the voice on or off, and say so."""
-    st = JV_VOICE
+    st = PT_VOICE
     if on:
         if st["on"]:
-            jarvis_say("The voice is already on, sir.")
+            phetarc_say("The voice is already on, sir.")
             return
-        if not jv_voice_start():
+        if not pt_voice_start():
             err = st["err"] or "unknown error"
-            jarvis_say("I can't start the speech engine, sir, so I stay silent.")
+            phetarc_say("I can't start the speech engine, sir, so I stay silent.")
             if "No module named" in err:
                 out(f"  Missing: {safe(err)[:120]}", GRAY)
                 if os.name == "nt":
@@ -120,9 +120,9 @@ def jv_voice_set(on):
             out()
             return
         st["on"] = True
-        jarvis_say("Voice enabled, sir. I will read my replies aloud until you say 'voice off'.")
+        phetarc_say("Voice enabled, sir. I will read my replies aloud until you say 'voice off'.")
         if not st["english"]:
-            jarvis_say("There is no English voice on this PC, so I'm using the system default. "
+            phetarc_say("There is no English voice on this PC, so I'm using the system default. "
                        "Windows: Settings > Time & language > Speech > Add voices.")
         out()
         return
@@ -141,37 +141,37 @@ def jv_voice_set(on):
             st["engine"].stop()
         except Exception:
             pass
-    jarvis_say("Voice disabled, sir. Back to silent running." if was else "The voice is already off, sir.")
+    phetarc_say("Voice disabled, sir. Back to silent running." if was else "The voice is already off, sir.")
     out()
 
 
-@cmdlet("Voice", "voce", group="Assistant", usage="""voice on      JARVIS reads his own lines aloud (needs:  pip install pyttsx3  - free, local, offline)
+@cmdlet("Voice", "voce", group="Assistant", usage="""voice on      PHETARC reads his own lines aloud (needs:  pip install pyttsx3  - free, local, offline)
 voice off     silent again: this is how every session starts
 voice         shows whether the voice is on
-(plain words work too: "jarvis voice on", "jarvis voce off", "jarvis be quiet")
-Only the lines that start with JARVIS: are read; file paths are said as 'a file path'. Nothing is recorded or sent.""")
-def jv_voice_cmd(args):
-    """Switch JARVIS's spoken voice on or off (he is silent until you ask)."""
+(plain words work too: "cobra voice on", "cobra voce off", "cobra be quiet")
+Only the lines that start with COBRA: are read; file paths are said as 'a file path'. Nothing is recorded or sent.""")
+def pt_voice_cmd(args):
+    """Switch PHETARC's spoken voice on or off (he is silent until you ask)."""
     flags, pos = parse(args)
     word = (pos[0] if pos else next(iter(sorted(flags)), "").lstrip("-")).lower()
     if word in ("on", "enable", "enabled", "attiva", "attivata", "start"):
-        jv_voice_set(True)
+        pt_voice_set(True)
     elif word in ("off", "disable", "disabled", "disattiva", "disattivata", "stop", "mute"):
-        jv_voice_set(False)
+        pt_voice_set(False)
     elif word in ("", "status", "stato"):
-        if JV_VOICE["on"]:
-            jarvis_say("Voice is ON, sir" + (f" ({safe(JV_VOICE['name'])})" if JV_VOICE["name"] else "")
+        if PT_VOICE["on"]:
+            phetarc_say("Voice is ON, sir" + (f" ({safe(PT_VOICE['name'])})" if PT_VOICE["name"] else "")
                        + ". Say 'voice off' to silence me.")
         else:
-            jarvis_say("Voice is OFF, sir: I stay silent until you say 'voice on'.")
+            phetarc_say("Voice is OFF, sir: I stay silent until you say 'voice on'.")
         out()
     else:
-        jarvis_say("Say 'voice on' or 'voice off', sir.")
+        phetarc_say("Say 'voice on' or 'voice off', sir.")
         out()
 
 
-def jv_voice_nl(t):
-    """'jarvis voice on', 'voce off', 'be quiet', 'parla con me'... Only whole sentences, so nothing else is caught."""
+def pt_voice_nl(t):
+    """'cobra voice on', 'voce off', 'be quiet', 'parla con me'... Only whole sentences, so nothing else is caught."""
     s = re.sub(r"[^a-z\u00e0-\u00ff0-9' ]+", " ", t.lower())
     s = re.sub(r"\s+", " ", s).strip()
     s = re.sub(r"^(?:(?:please|pls|per favore|can you|could you|puoi|potresti)\s+)+", "", s)
@@ -185,25 +185,25 @@ def jv_voice_nl(t):
                       r"be (?:quiet|silent)|stai zitto|zitto|silenzio|smetti di parlare", s):
         on = False
     elif re.fullmatch(r"(?:voice|voce)(?: status| stato)?|is (?:the )?voice on|la voce [e\u00e8] attiva", s):
-        CONTESTO["jv_nostore"] = True
-        jv_voice_cmd([])
+        CONTESTO["pt_nostore"] = True
+        pt_voice_cmd([])
         return True
     else:
         return False
-    CONTESTO["jv_nostore"] = True                       # 'again' must not flip the voice back and forth
-    jv_voice_set(on)
+    CONTESTO["pt_nostore"] = True                       # 'again' must not flip the voice back and forth
+    pt_voice_set(on)
     return True
 
 
 # ======================= LAUNCHER (launch <script or program>) =======================
 # Starts a LOCAL script or program with the standard library only: no shell, no administrator rights (a program
 # that asks for them gets Windows' own prompt - I never elevate), nothing is installed, changed or downloaded.
-# Named jv_launch_* so the update gate protects it exactly like the game launcher; it reuses jv_launch_blocked,
+# Named pt_launch_* so the update gate protects it exactly like the game launcher; it reuses pt_launch_blocked,
 # so Windows system files are refused here too.
-JV_LAUNCH_BAT_BAD = re.compile(r'[&|<>^%"!]')      # characters cmd.exe would read as commands, not as text
+PT_LAUNCH_BAT_BAD = re.compile(r'[&|<>^%"!]')      # characters cmd.exe would read as commands, not as text
 
 
-def jv_launch_plan(path, args, wait=None):
+def pt_launch_plan(path, args, wait=None):
     """How 'launch' would start this path, WITHOUT starting anything. Returns a dict: full (absolute path),
     argv (None when it is a document or folder: those just open with their usual program), wait (True: I stay
     until it ends and its output appears here), why (the reason for a refusal, or None)."""
@@ -212,7 +212,7 @@ def jv_launch_plan(path, args, wait=None):
     if not os.path.exists(full):
         plan["why"] = "that file or folder does not exist"
         return plan
-    plan["why"] = jv_launch_blocked(full)
+    plan["why"] = pt_launch_blocked(full)
     if plan["why"]:
         return plan
     ext = os.path.splitext(full)[1].lower()
@@ -231,7 +231,7 @@ def jv_launch_plan(path, args, wait=None):
         if os.name != "nt":
             plan["why"] = "batch files only run on Windows"
             return plan
-        if any(JV_LAUNCH_BAT_BAD.search(a) for a in args):
+        if any(PT_LAUNCH_BAT_BAD.search(a) for a in args):
             plan["why"] = "an argument has a character that cmd.exe would read as a command"
             return plan
         argv, default_wait = [full], True
@@ -248,18 +248,18 @@ def jv_launch_plan(path, args, wait=None):
     return plan
 
 
-def jv_launch_script(path, args, wait=None):
+def pt_launch_script(path, args, wait=None):
     """'launch <file> [arguments]': scripts run here and I wait; programs start on their own; documents and
-    folders open with their usual program (like 'jarvis open'). Returns True when something was started."""
-    plan = jv_launch_plan(path, args, wait)
+    folders open with their usual program (like 'cobra open'). Returns True when something was started."""
+    plan = pt_launch_plan(path, args, wait)
     full = plan["full"]
     name = safe(os.path.basename(full) or full)
     if plan["why"]:
-        jarvis_say(f"I won't launch {name}, sir: {plan['why']}.")
+        phetarc_say(f"I won't launch {name}, sir: {plan['why']}.")
         out()
         return False
     if plan["argv"] is None:
-        jv_launch_file(full)                                                  # same safe path as 'jarvis open'
+        pt_launch_file(full)                                                  # same safe path as 'cobra open'
         return True
     import subprocess
     ack(f"Launching {name}" + (" and waiting for it to finish." if plan["wait"] else "."))
@@ -275,14 +275,14 @@ def jv_launch_script(path, args, wait=None):
         proc = subprocess.Popen(plan["argv"], **kw)                           # list of arguments: never a shell
     except OSError as e:
         if getattr(e, "winerror", None) == 740:
-            jarvis_say(f"{name} needs administrator rights, sir. I never elevate: start it yourself with "
+            phetarc_say(f"{name} needs administrator rights, sir. I never elevate: start it yourself with "
                        "'Run as administrator' if you really want it.")
         else:
-            jarvis_say(f"It would not start, sir ({safe(e.strerror or e)}).")
+            phetarc_say(f"It would not start, sir ({safe(e.strerror or e)}).")
         out()
         return False
     if not plan["wait"]:
-        jarvis_say(f"{name} is running on its own now, sir (process {proc.pid}).")
+        phetarc_say(f"{name} is running on its own now, sir (process {proc.pid}).")
         out()
         return True
     try:
@@ -298,11 +298,11 @@ def jv_launch_script(path, args, wait=None):
                 proc.kill()
                 rc = proc.wait()
         sys.stdout.write(TEXT + "\n")
-        jarvis_say(f"Stopped {name}, sir.")
+        phetarc_say(f"Stopped {name}, sir.")
         out()
         return True
     sys.stdout.write(TEXT)
-    jarvis_say(f"{name} finished, sir." if rc == 0 else f"{name} ended with exit code {rc}, sir.")
+    phetarc_say(f"{name} finished, sir." if rc == 0 else f"{name} ended with exit code {rc}, sir.")
     out()
     return True
 
@@ -312,25 +312,25 @@ def jv_launch_script(path, args, wait=None):
   launch .\\update.bat | .ps1 | .sh         other scripts run here too (PowerShell obeys your execution policy)
   launch "D:\\Apps\\tool.exe"               a program starts on its own (-Wait: stay until it ends)
   launch -Detach <script>                   a script runs in its own window and I don't wait
-  launch <document or folder>               opens it with its usual program, like 'jarvis open'
+  launch <document or folder>               opens it with its usual program, like 'cobra open'
 No shell and no administrator rights: a program that asks for them gets Windows' own prompt, I never elevate.
-Windows system files and folders are refused. Also: jarvis launch <file>""")
-def jv_launch_cmd(args):
+Windows system files and folders are refused. Also: cobra launch <file>""")
+def pt_launch_cmd(args):
     """Start a local script or program (no shell, no administrator rights)."""
     rest, wait = list(args), None
     while rest and rest[0].lower() in ("-wait", "-detach"):
         wait = rest.pop(0).lower() == "-wait"
     if not rest:
-        jarvis_say('Which file, sir? For example:  launch "C:\\tools\\backup.py"')
+        phetarc_say('Which file, sir? For example:  launch "C:\\tools\\backup.py"')
         out()
         return
-    jv_launch_script(rest[0], rest[1:], wait)
+    pt_launch_script(rest[0], rest[1:], wait)
 
 
-def jv_launch_nl(orig):
-    """'jarvis launch <path> [args]' / 'jarvis lancia <path>': only when Jarvis is named and the path really
+def pt_launch_nl(orig):
+    """'cobra launch <path> [args]' / 'cobra lancia <path>': only when Phetarc is named and the path really
     exists, so every other sentence ('start deltarune', 'launch a scan') is left to the other readers."""
-    if not CONTESTO.get("jv_named"):
+    if not CONTESTO.get("pt_named"):
         return False
     m = re.match(r"(?:launch|lancia|avvia script|run script)\s+(.+)$", orig, re.I)
     if not m:
@@ -338,8 +338,8 @@ def jv_launch_nl(orig):
     tok = tokenize(m.group(1))
     if not tok or not os.path.exists(os.path.expanduser(tok[0])):
         return False
-    CONTESTO["jv_nostore"] = True                       # 'again' must never start a program a second time
-    jv_launch_script(tok[0], tok[1:])
+    CONTESTO["pt_nostore"] = True                       # 'again' must never start a program a second time
+    pt_launch_script(tok[0], tok[1:])
     return True
 
 
