@@ -101,6 +101,9 @@ COBRA: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads f
 
 Ghost helps you check a PS3 and a USB update **before** anything is installed. It checks and reports; any change to a console is made by you, at your own risk.
 
+![Ghost switch animation](Docs/ghost-switch.png)
+![Ghost start-up](Docs/ghost-startup.png)
+
 | You type | Mode | Result |
 |---|---|---|
 | `Cobra switch to Ghost` | Cobra | self-check, then `now you are on ghost. have fun!` |
