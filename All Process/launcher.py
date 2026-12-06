@@ -21,10 +21,11 @@ Autore: DreeMux
 Lo lancia start.bat. Mostra il messaggio di benvenuto "scritto da una macchina" e un menu:
     Install Guard   ->  guardia sempre attiva (parte con Windows, anche a Phetarc chiuso)
     Delete Guard    ->  toglie la guardia
-    Proceed         ->  allinea i moduli (build.py --auto) e apre Phetarc
+    Proceed to Cobra ->  allinea i moduli (build.py --auto) e apre Phetarc
+    Proceed on Ghost ->  come sopra, ma apre direttamente Ghost (rosso, G.H.O.S.T.)
     Exit            ->  esce
 
-Comandi: frecce su/giu' + INVIO, oppure i tasti 1-4.  Un tasto qualsiasi durante la scrittura la salta.
+Comandi: frecce su/giu' + INVIO, oppure i tasti 1-5.  Un tasto qualsiasi durante la scrittura la salta.
 """
 import os
 import random
@@ -55,7 +56,8 @@ BLOCK = "█"
 MENU = [
     ("Install Guard", "Always-on screen guard: it starts with Windows, even if Phetarc is closed."),
     ("Delete Guard", "Removes the guard: it will not start with Windows any more."),
-    ("Proceed", "Opens Phetarc."),
+    ("Proceed to Cobra", "Opens Phetarc in Cobra mode."),
+    ("Proceed on Ghost", "Opens Phetarc straight in Ghost mode."),
     ("Exit", "Closes this window."),
 ]
 
@@ -196,12 +198,12 @@ def menu_lines(idx):
     lines = [""]
     for i, (name, _hint) in enumerate(MENU):
         if i == idx:
-            lines.append(f"  {SEL} ▶ {i + 1}. {name:<15}{RESET}{BLACK_BG}")
+            lines.append(f"  {SEL} ▶ {i + 1}. {name:<18}{RESET}{BLACK_BG}")
         else:
             lines.append(f"  {DIM}   {i + 1}. {name}{RESET}{BLACK_BG}")
     lines.append("")
     lines.append(f"  {DIM}{MENU[idx][1]}{RESET}{BLACK_BG}")
-    lines.append(f"  {DIM}[up/down] move   [enter] select   [1-4] quick pick{RESET}{BLACK_BG}")
+    lines.append(f"  {DIM}[up/down] move   [enter] select   [1-5] quick pick{RESET}{BLACK_BG}")
     return lines
 
 
@@ -227,7 +229,7 @@ def choose():
             idx = (idx - 1) % len(MENU)
         elif k == "down":
             idx = (idx + 1) % len(MENU)
-        elif k in ("1", "2", "3", "4"):
+        elif k in ("1", "2", "3", "4", "5"):
             idx = int(k) - 1
             draw_menu(idx, False)
             return idx
@@ -284,7 +286,7 @@ def guard(remove):
         say("Something went wrong. Details above.", RED)
 
 
-def proceed():
+def proceed(ghost=False):
     """Returns None to go back to the menu, or the exit code of Phetarc."""
     say("Great. Let me get Phetarc ready.")
     rc = sync_modules()
@@ -294,13 +296,13 @@ def proceed():
     if rc == 2:
         say("There is a warning (see above). Starting anyway.", YELLOW)
         pause(1.5)
-    say("Starting Phetarc...")
+    say("Starting Ghost..." if ghost else "Starting Phetarc...")
     pause(0.6)
     w(RESET + CLEAR + SHOW)
     env = dict(os.environ, PYTHONUTF8="1")
     while True:
         try:
-            code = subprocess.call([sys.executable, PWSH], cwd=HERE, env=env)
+            code = subprocess.call([sys.executable, PWSH] + (["--ghost"] if ghost else []), cwd=HERE, env=env)
             break
         except KeyboardInterrupt:
             continue
@@ -343,8 +345,8 @@ def main():
                 guard(False)
             elif name == "Delete Guard":
                 guard(True)
-            elif name == "Proceed":
-                code = proceed()
+            elif name in ("Proceed to Cobra", "Proceed on Ghost"):
+                code = proceed(name == "Proceed on Ghost")
                 if code is not None:
                     return code
             _skip[0] = False

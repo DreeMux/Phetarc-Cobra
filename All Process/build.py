@@ -52,6 +52,15 @@ STAMP = os.path.join(HERE, ".build_stamp.json")
 BACKUP = os.path.join(HERE, "backup")
 KEEP_BACKUPS = 10
 
+# Every module a complete Phetarc needs. If one is missing from src/ (an incomplete copy of the folder),
+# src/ and pwsh.py can look "aligned" while whole features are gone (Ghost, Screen Watch, Guard...). Add new modules here.
+REQUIRED = ["01_core.py", "02_basic_cmdlets_helpers.py", "03_extract_interact.py", "04_denux_hunter.py",
+            "05_undersopic_key.py", "06_pluton_key.py", "07_help.py", "08_deep_layer_finder_opener.py",
+            "09_readers_type_handlers.py", "10_folder_questions.py", "11_brain_smalltalk.py",
+            "12_extract_key_local_ai.py", "13_online_research.py", "14_news.py", "15_multi_intent_selfcheck.py",
+            "16_update_engine.py", "17_implement_cobra.py", "18_maintenance.py", "19_browser_mode.py",
+            "20_claude_bridge.py", "20_ghost.py", "20_screen_watch.py", "20_voice.py", "21_parser_logo_main.py"]
+
 MARK = re.compile(rb"^# >>>>> PHETARC-PART (\S+) >>>>>[ \t]*\r?\n", re.M)
 
 
@@ -268,7 +277,25 @@ def diagnose():
     return ("out" if out_changed else "src"), cur, built, parts, stamp
 
 
+def missing_modules():
+    have = set(part_names())
+    return [n for n in REQUIRED if n not in have] if have else []
+
+
+def report_missing(miss):
+    say("ERRORE: la cartella 'src' e' INCOMPLETA, mancano questi moduli:")
+    for n in miss:
+        say(f"    src/{n}")
+    say("Questa copia di Phetarc e' mezza vecchia o copiata a meta'. Non avvio niente per non rompere le funzioni.")
+    say("Rimedio: scarica lo zip completo piu' recente e sostituisci TUTTA la cartella 'All Process'")
+    say("(oppure copia in 'src' i file che mancano).")
+
+
 def auto():
+    miss = missing_modules()
+    if miss:
+        report_missing(miss)
+        return 1
     state, cur, built, parts, stamp = diagnose()
     if state == "nosrc":
         if cur is not None:
@@ -292,6 +319,10 @@ def auto():
 
 
 def check():
+    miss = missing_modules()
+    if miss:
+        report_missing(miss)
+        return 1
     state, cur, built, parts, stamp = diagnose()
     msg = {"sync": "Tutto allineato: src/ e pwsh.py coincidono.",
            "src": "src/ e' piu' nuova: pwsh.py va ricostruito (--build o avvio con start.bat).",

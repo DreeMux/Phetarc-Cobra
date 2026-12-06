@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of **Phetarc-Cobra** (currently the 0.0.x line) receives fixes.
+Only the latest release of **Phetarc-Cobra** (currently **version 0.0.2**) receives fixes.
 Older builds, including all Jarvis-PowerShell versions, are not supported.
 
 ## Reporting a vulnerability
@@ -21,6 +21,9 @@ This is a small hobby project, so replies may take a few days.
   sentences it did not understand (in `phetarc_update/`), it writes, moves or starts
   things when you ask (updating itself, starting a game or a program, saving a report,
   installing the guard).
+- **Ghost** (Cobra switch to Ghost, or *Proceed on Ghost* in the start menu) only reads and checks. Anything it writes
+  (`known_mods.json`, `/PS3/UPDATE/`, `ghost.html` on your USB) needs two confirmations. Its temporary web server
+  on port 8080 serves only the PS3 you chose, and only while a check is running.
 - **Screen Watch** (Windows only) is on by default. It reads session, connection,
   process and window information. By default its shield ends Firefox at once,
   without asking you to save. Change it with `watch shield hide` or

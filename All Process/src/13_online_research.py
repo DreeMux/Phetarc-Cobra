@@ -18,9 +18,9 @@ def pt_can_utf8():
 def pt_shade(level, hue="cyan"):
     """Brightness 0..1 -> colour escape. Cyan while booting, green once online; the brightest cells run white-hot."""
     level = max(0.0, min(1.0, level))
-    r, g, b = (97, 214, 214) if hue == "cyan" else (22, 220, 60)
+    r, g, b = {"cyan": (97, 214, 214), "red": (179, 38, 30)}.get(hue, (22, 220, 60))   # red = Ghost, #B3261E
     k = 0.16 + 0.84 * level
-    w = 0.6 * level ** 4
+    w = (0.22 if hue == "red" else 0.6) * level ** 4         # Ghost stays matte: only a faint glow on the brightest cells
     return fg(int(r * k + (255 - r) * w), int(g * k + (255 - g) * w), int(b * k + (255 - b) * w))
 
 

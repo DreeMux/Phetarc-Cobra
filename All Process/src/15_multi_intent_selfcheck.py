@@ -846,6 +846,16 @@ PT_UPD_ALLOW = (
     ("pt_claude_login", "subprocess.Popen"), # 'claude /login': opens Claude Code's own login in this window, only when YOU type it
     ("pt_watch_guard_stop", "open-write"),                              # the stop flag the guard looks for
     ("pt_watch_daemon", "os.remove"),                                   # the guard removes its own stop flag
+    # Ghost (v0.0.2): every risky act lives in one small function, named here
+    ("pt_ghost_run", "subprocess.run"),                                 # ping / arp -a, read-only
+    ("pt_ghost_local_ip", "socket"),                                    # UDP connect picks the interface; nothing is sent
+    ("pt_ghost_http_get", "urllib"),                                    # GET only, no proxy
+    ("pt_ghost_server_open", "http"),                                   # temporary server, only the PS3 IP is served
+    ("pt_ghost_usb_list", "ctypes"),                                    # Windows: GetDriveTypeW, read-only
+    ("pt_ghost_mkdir", "os.makedirs"), ("pt_ghost_mkdir", ".makedirs"),  # only after [y/n] -> Are you sure? (or the log/sandbox)
+    ("pt_ghost_write", "open-write"), ("pt_ghost_log", "open-write"),  # same; the log stays on this PC
+    ("pt_ghost_sim_open", "tempfile.mkdtemp"), ("pt_ghost_sim_close", "shutil.rmtree"), ("pt_ghost_sim_close", ".rmtree"),   # --simulate sandbox
+    ("pt_ghost_selftest", "os.remove"),                                 # self-check: removes its own sandbox file
 )
 PT_LAUNCH_SKIP = ("unins", "uninstall", "setup", "install", "redist", "vcredist", "dxsetup", "crash", "report",
                   "helper", "updater", "update", "dotnet", "directx", "vc_", "oalinst", "cleanup", "config")

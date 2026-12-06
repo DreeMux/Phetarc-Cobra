@@ -2,196 +2,153 @@
 
 # Phetarc-Cobra
 
-### A Windows-PowerShell-style terminal you can talk to.
-
-Find your games, hunt corrupted files, inspect any file and update itself safely, all from a console that looks like the one you already know. Read-only by default. Pure Python.
+### A Windows-PowerShell-style terminal you can talk to. Now with **Ghost**.
 
 ![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 ![Python 3](https://img.shields.io/badge/python-3-yellow)
-![Platform: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
-![Version 0.0.1](https://img.shields.io/badge/version-0.0.1-brightgreen)
+![Version 0.0.2](https://img.shields.io/badge/version-0.0.2-brightgreen)
 
 </div>
 
----
+Phetarc is a terminal that looks and behaves like Windows PowerShell, with a read-only assistant built in (`cobra ...`). Pure Python standard library, GPL-3.0-or-later, by **DreeMux** (2026).
 
-> **A new beginning:** Jarvis-PowerShell is now **Phetarc-Cobra**, and versioning restarts at **v0.0.1**. The program is **Phetarc**; the word you type in commands is **`cobra`**. It needs a [fresh install](#coming-from-jarvis-powershell).
+## What's new in 0.0.2: Ghost, HEN check, button check, HFW -> patch -> CFW stages
 
----
+Ghost is a second mode of the same shell that helps you check a PS3 and a USB update **before** anything is installed. Everything from v0.0.1 still works. It includes a `PS3HEN.BIN` check by MD5 (picks the PS3HEN build for the console firmware) and a NOR/NAND button check after the redirect.
 
-## What is it?
-![Phetarc splash](Docs/splash.png)
-**Phetarc** is a terminal that behaves like Windows PowerShell (same colours, same cmdlets, same error messages) with an assistant built in. You can type `dir` and `cd` as usual, or just say what you need:
+| You type | Mode | Result |
+|---|---|---|
+| `Cobra switch to Ghost` | Cobra | self-check, then `switching please wait...` / `now you are on ghost. have fun!` |
+| `Ghost switch to Cobra` or `exit ghost` | Ghost | `switching back to Cobra... now you are on Cobra.` |
 
-> *"find my games"* · *"scan this PC for corrupt files"* · *"what's in this folder?"* · *"open data.win"*
+In Cobra mode, `ghost ...` commands do not exist (normal "not recognized" error). Matching is case-insensitive.
 
-It was written by **DreeMux** as a learning project and has grown over many versions from a 68 KB prototype into a modular program of about 11,000 lines. It started life as **Jarvis-PowerShell**.
+### Mode switch animation
 
-## Why you might like it
+On a real terminal, `Cobra switch to Ghost` plays a white firmware-flash log (with the real Ghost self-check mixed in), then the globe again in matte red (#B3261E) with **G.H.O.S.T.** under it. `Ghost switch to Cobra` / `exit ghost` plays the white log, then the blue globe with P.H.E.T.A.R.C., then the normal start-up header and greeting (no launcher). If a self-check fails, Ghost is still enabled and says `Ghost has been enabled but it has an error on: ...`. On a pipe (tests) only the plain text lines are printed.
 
-- **It understands sentences.** Plain-language requests (English, plus some Italian phrases) are matched to real tools, with no cloud needed for the built-in features.
-- **It reads, it doesn't touch.** By default nothing of yours is written, moved or deleted. The few exceptions are things you ask for explicitly ([see the list](#what-it-can-write-or-run)).
-- **It updates itself carefully.** `implement cobra` runs **9 safety checks**, makes a backup and rolls back on failure.
-- **It tests itself.** `maintenance` runs a health check and **203 self-tests** on every command.
-- **Nothing to install.** Standard library only. Optional packages add extras.
-- **It is open.** GPL-3.0-or-later, plain Python, readable in one evening.
+### HFW -> patch -> CFW stages
 
-## See it in action
-![Phetarc start-up](Docs/startup.png)
-![Maintenance report](Docs/maintenance.png)
-Start-up and first reply, lightly shortened:
+One command per stage; each stage checks before anything is installed, and Ghost never installs, flashes or presses a button for you.
 
-```text
-COBRA: PHETARC online. Good evening, sir.
-COBRA: Hunter, game locator, file inspector and resource monitor are standing by.
-        Everything I do is read-only, except what you ask for: updating myself,
-        starting a game or a program, or saving a report.
-[+] SECURITY  scan 0 violation(s)  |  100 protected  |  9 patch gates armed  |  0 backup(s)
-COBRA: Type "help" for commands, or just tell me what you need.
+| Stage | Command | What it does |
+|---|---|---|
+| 1 | `ghost check -usb0 hfw` | Read-only. Checks `/PS3/UPDATE/PS3UPDAT.PUP`: SCEUF header, firmware read from the PUP's `version.txt` (must be **4.90, 4.91 or 4.93**) and hashes. VALID only if the file is a known HFW entry, or both SHA-256 and MD5 you typed match. |
+| 1 | `ghost inject hfw` | Runs that check on the USB, then prints the install steps (Settings > System Update > Update via Storage Media). |
+| 2 | `ghost inject patch` | After the HFW is installed: temporary server, PS3 report, and a STOP if the PS3 does not report an HFW firmware; then the redirect to the patch page you host (CFW only, same NOR/NAND button check as before). |
+| 3 | `ghost check -usb0 cfw` | Read-only. Same check as `ghost control -usb` for the CFW PUP (hashes, model, possible or not). |
+| 3 | `ghost inject cfw` | Runs that check, then prints the CFW install steps. |
 
-PS C:\Users\you> find my games
-COBRA: As you wish, sir. Checking Steam, Epic, GOG, itch.io and your Downloads for data.win.
-```
+`ghost ps3-exploit tutorial cfw` or `hfw` prints only the steps to do on the PS3 to install that firmware (nothing is checked or written). `-usb0` is the first removable drive, `-usb1` the second. `ghost inject trigger` is unchanged (the all-in-one v0.0.4 flow). `ghost check -usb` is still the alias of `ghost control -usb`. Add your own verified HFW builds to `known_mods.json` with `"type": "HFW"`.
 
----
-
-## Features
-
-### PowerShell-style shell
-- Familiar cmdlets with their aliases: `Get-ChildItem` (`dir`, `ls`), `Set-Location` (`cd`), `Get-Content` (`cat`), `Get-Help`, `Get-Command`, `Write-Output` and more.
-- Errors are printed in the original PowerShell format, in red.
-
-### Plain-language assistant
-- Type a sentence, or start it with `cobra`.
-- Finds the `data.win` of your games in Steam, Epic, GOG, itch.io and Downloads, and starts a game with `cobra open <game>`.
-- A small built-in knowledge base: maths, units, dates, a security glossary and how-tos.
-
-### File tools ("port tools")
+### Ghost commands
 
 | Command | What it does |
 |---|---|
-| `denux.hunter` | Hunts for corrupted files: the whole PC, a folder, or one selected file |
-| `extract.port` | Shows everything about one file: metadata, type, checksums |
-| `interact.port` | Shows what is inside a file and what you can do with it |
-| `extract.key` | Saves a text report about the selected file (the file itself is never changed) |
-| `pluton.key` | Files, memory and battery used around the selected file |
-| `undersopic.key` | Finds the direct `data.win` of downloaded GameMaker games |
+| `ghost get -ip PS3` | Finds your PC's IP and /24, runs a threaded ping sweep, reads `arp -a`, keeps only Sony MAC prefixes (OUI) and prints IP + MAC. A Sony OUI is a hint, not proof that it is a PS3. |
+| `ghost get -AFW PS3` | GET-only check of `http://<ps3>/cpursx.ps3`. If port 80 is closed (OFW), a temporary server on 8080 reads the PS3 browser's `User-Agent` (firmware, WebKit). Then reports CECH model, NOR/NAND, CFW/HEN. |
+| `ghost control -usb` (alias `ghost check -usb`) | **Strictly read-only** check of `/PS3/UPDATE/PS3UPDAT.PUP` on the USB. Reports only. Add `-hen` for the HEN path (no PUP): checks `PS3HEN.BIN` if it is on the USB and recommends the build for your firmware. |
+| `ghost inject trigger` | Guided flow, one step at a time (below). |
+| `ghost check` | Ghost self-check (16 checks, simulation only). |
+| `ghost help` | Lists the commands. |
 
-### Safe self-update
-- `implement cobra` checks: valid source, checksum, syntax, data block, security scan, updater intact, commands kept, start test, start speed. A backup is made first.
-- Downloads need `https` and a SHA-256 hash.
-- `security` shows an integrity report of the program.
+The console model cannot be read from the network: Ghost asks for the code on the console's label (e.g. `CECHA01`, `CECH-2504A`). Anything unknown is shown as `unknown`.
 
-### Self-testing & red-team fuzzing
-![Red-team self-attack](Docs/red-team.png)
-- `maintenance` runs a full health check and 203 automated self-tests across every command.
-- `cobra hack yourself` throws over 1,200 hostile payloads at Phetarc's own command parser and handlers to catch crashes, edge cases, and injection flaws before anything else can.
+### CECH compatibility (`check_cech_compatibility(model_code, factory_minver=None)`)
 
-### Online features (only when you ask)
-- **Chrome mode** opens plain `https` pages (e-mail, Canva, YouTube search...). It never types, clicks or reads pages.
-- `cobra search <topic>` also asks Wikipedia, and `cobra news` reads RSS feeds.
-- **Voice** (optional, `voice on`, needs `pyttsx3`) is silent until you ask.
+| Model | Flash | Result |
+|---|---|---|
+| Fat CECHA-CECHG | NAND | Full CFW |
+| Fat CECHH-CECHQ | NOR | Full CFW |
+| Slim CECH-20xx / 21xx | NOR | Full CFW |
+| Slim CECH-25xx | NOR | Full CFW only if factory `minver <= 3.56`; otherwise `minver check` (unknown) or HEN only |
+| Slim CECH-30xx, Super Slim 40xx / 42xx / 43xx (`metldr2`) | not in table | HEN only |
 
-### Screen Watch (Windows only)
-- Notices when someone may be watching your screen: Remote Desktop, VNC, TeamViewer, Zoom screen sharing, Chrome Remote Desktop, Quick Assist...
-- Pauses Phetarc and opens a warning window. An optional **guard** runs at Windows start-up, even when Phetarc is closed.
-- The **shield** reacts to a viewer by acting on Firefox. **By default it ends Firefox immediately, without asking you to save.** Change that with `watch shield hide`, `minimize`, `close` or `off`.
+### `verify_usb_pup` (shared by `control -usb` and `inject trigger`)
 
-### Claude Code bridge
-- A request Phetarc cannot answer locally is handed to the installed [Claude Code](https://claude.com/claude-code) CLI with all tools disabled (a text answer only).
-- It needs Claude Code installed and logged in with **your own account**. The text of the request is sent to Anthropic's servers.
-- It is **on by default**. Turn it off with `claude off`.
+1. Finds `/PS3/UPDATE/PS3UPDAT.PUP` (you place it; Ghost never creates, patches or modifies a PUP).
+2. Checks the `SCEUF` header at 0x00 and a plausible size (file >= header length + data length, per the public PUP header layout).
+3. Computes SHA-256 and MD5 in chunks and prints both.
+4. Compares with the expected values you type, or with the `known_mods.json` entry you name: `MATCH` / `MISMATCH`. Any mismatch = `USB UPDATE: NOT VALID`.
+5. Looks up **both** hashes in `known_mods.json`. Same entry: `Detected: ... (identified by hash)`. No entry: `Detected: UNKNOWN`, your claim is "not verified" and you must answer `Are you sure? [y/n]`. Hashes pointing to different entries: NOT VALID.
+6. Compatibility with the console model: `POSSIBLE` / `NOT POSSIBLE` with the reason.
+7. Recommendation (deterministic): the `preferred` entry, else the highest version, else all candidates listed and none recommended. If CFW is not possible: `CFW not compatible with this console. Recommended: HEN <name>`.
+8. Final line: `USB UPDATE: VALID` or `NOT VALID` plus the failed checks.
 
----
+HEN has no PUP: steps 1-5 and 8 are skipped. Instead Ghost asks for the console firmware (or uses the one from `-AFW`), looks for `PS3HEN.BIN` on the USB (3 levels deep), prints its SHA-256 and MD5 and looks the **MD5** up among the HEN entries. A match is shown as `identified by MD5 only` (MD5 finds a damaged or wrong file, it cannot prove authenticity). A build made for another firmware than the console's is `NOT VALID`; an unknown file needs `Are you sure? [y/n]`. This MD5-only rule applies to `PS3HEN.BIN` only: a PUP is still identified only when both hashes are filled. Recommendation for HEN: the `preferred` entry, else the CEX build for the console firmware, else the only HEN entry, else none.
 
-## Requirements
+### `known_mods.json`
 
-- **Python 3** (developed and tested with Python 3.13).
-- **Windows** for the full experience. The core shell and the file tools also run on Linux; Screen Watch and the guard are Windows only.
-- Optional: `psutil` (live memory and CPU of a running game), `pyttsx3` (voice), `Pillow` (news photos), Claude Code (the bridge).
+Lives next to `pwsh.py`. If missing, Ghost offers to create it (`[y/n]` then `Are you sure? [y/n]`); without it a built-in seed is used and nothing is written. The seed holds the names **Evilnat, Rebug, Habib, Ferrox** (CFW) with empty `version`, `firmware`, `sha256`, `md5`, and the **16 PS3HEN 3.6.0** builds (HEN) copied from the project's release page: firmware 4.80-4.93 (CEX) and 4.82 / 4.84 (DEX), each with the MD5 of its `PS3HEN.BIN`, empty `sha256`, `verified: false`. A `known_mods.json` you already have is never overwritten; delete it (or merge by hand) to get the new seed.
 
-## Quick start
-![Start menu](Docs/start-menu.png)
-1. Click **Code ▸ Download ZIP** (or `git clone` this repository) and extract it.
-2. Double-click **`start.bat`** and choose **Proceed**. The menu also offers *Install Guard* and *Delete Guard* for Screen Watch.
-3. Type `help`, or just talk to it.
+Fields: `name`, `version`, `firmware` (e.g. `4.82`, used for HEN builds), `type` (`CFW`/`HEN`), `build` (`CEX`/`DEX`/`PEX`/``), `sha256`, `md5`, `supported_groups`, `preferred`, `verified`. You fill versions and hashes from the **official release pages**. Ghost never identifies a file against an entry whose `sha256` or `md5` is empty. `supported_groups` empty = no restriction; otherwise one or more of `FAT_NAND`, `FAT_NOR`, `SLIM_20_21`, `SLIM_25`, `SLIM_30`, `SUPER_SLIM`.
 
-Prefer the command line? `cd "All Process"` and run `python pwsh.py`.
+### `ghost inject trigger`
 
-> **Windows SmartScreen says "unknown publisher"?** That is the standard warning for any downloaded file. Read the code first (it is plain Python), then right-click the ZIP ▸ **Properties** ▸ tick **Unblock** before extracting.
+- **A. USB:** detect removable drives (Windows `GetDriveTypeW == 2`; Linux `/media`, `/run/media`), create `/PS3/UPDATE/` if missing, write `ghost.html` (meta refresh + `window.location.replace` to `http://<PC_IP>:8080`). Every write asks `[y/n]` then `Are you sure? [y/n]`; nothing is overwritten silently.
+- **B.** `verify_usb_pup`; NOT VALID stops, VALID asks `Continue? [y/n]`.
+- **C.** Temporary server on port 8080 (`/`, `/status`, `/ready`), only the PS3 IP is served, always closed at the end (also on Ctrl+C or errors). `/` shows `Hi! Automatic mod compilation made by DreeMux - Made for gamers.`
+- **D.** When the PS3 connects: `process completed` and the full report (IP, MAC, firmware, WebKit, CECH model, NOR/NAND, CFW/HEN/minver) in plain language. The log stays on this PC (`phetarc_update/ghost.log`).
+- **E.** `Continue? [y/n]` then `Are you sure? [y/n]`. Anything but `y` cancels safely and closes the server.
+- **F.** After both `y`, no further question: redirect to `FLASHER_REDIRECT_URL` (constant at the top of `src/20_ghost.py`, **empty by default**). Empty: `redirect not configured`. It must be `http://<PC_IP>[:port]/path` (no localhost, no https, not port 8080).
 
-## Repository layout
+### PS3Xploit contract (documented, not implemented)
+
+Ghost never copies or modifies PS3Xploit code. The Flash Writer page is hosted by **you**, locally. Contract: after the two `y`, Ghost tells you which button is right for the model (NOR or NAND) and **you** press it on the page. Then (v0.0.4) Ghost asks which button you pressed and compares it with the model: a match is confirmed, a mismatch prints a red `STOP`. Ghost cannot see the page, so this relies on your answer. Ghost never presses NOR, NAND or **Patch**, and never simulates them: they start a flash write and stay your decision. A mandatory warning is shown: **back up the original flash; a wrong NOR/NAND choice or wrong firmware can brick the console.** If the PS3 reboots after the patch, Ghost continues only because the PUP was already verified in step B.
+
+### Safety
+
+Read-only by default. No exploit code, no payloads, no Sony proprietary files, no hardcoded download links. Standard library only. Ghost passes the same 9-gate code scan as the rest of Phetarc; each risky action is a small, named, allow-listed function.
+
+### Try it without a PS3: `--simulate`
 
 ```text
-start.bat           double-click to start (the start menu)
-Read Me.txt         the program's own manual (in English)
-All Process/
-  pwsh.py           the program that actually runs
-  src/              the same code split into 23 modules (edit here)
-  build.py          rebuilds pwsh.py from src/ and refuses to run on a syntax error
-  launcher.py       the start menu
-LICENSE             GNU General Public License v3 (full text)
-NOTICE              copyright and license summary
-SECURITY.md         how to report a security problem
+python pwsh.py --simulate
 ```
 
-Edit the modules in `src/`, then start Phetarc again: `build.py` rebuilds `pwsh.py` for you. `python build.py --check` tells you whether `src/` and `pwsh.py` match.
+No network scan, no real USB: Ghost uses a temporary fake drive with a header-only fixture file and made-up addresses (`192.0.2.x`), all labelled as simulated.
 
-## Versions
+```text
+python test_ghost_v002.py      # 77 unit tests, all in simulation
+```
 
-**v0.0.1** is the first release under the new name (`Phetarc-Cobra v4.0.0 -> v0.0.1`). It is based on Jarvis-PowerShell 3.3.2. Older builds keep their original name and numbers: browse the [Releases](../../releases) and [tags](../../tags). Names like *stable*, *obsolete* or *unstable* are the author's own labels for each build.
+## Quick start
 
-| Version | Notes |
-|---|---|
-| **Phetarc-Cobra v0.0.1** | **Current.** New name, commands use `cobra`, new data folder and variable names. 203 of 203 self-tests pass on Linux. |
-| **Jarvis v3.3.0 to v3.3.2** | New start menu and `All Process/` folder layout; 3.3.2 fixed a security-scan report. |
-| **Jarvis v3.2.0** | Claude Code bridge. |
-| **Jarvis v3.1.0 to v3.1.3** | Screen Watch, the always-on guard and the Firefox shield. |
-| **Jarvis v3.0.0** | First modular version: `src/` + `build.py`. |
-| **Jarvis v0.1 to v2.5.4** | A single file, `pwsh.py`. |
+1. Extract the ZIP, double-click **`start.bat`**, choose **Proceed to Cobra** (or **Proceed on Ghost** to open straight in Ghost) (Windows), or `cd "All Process"` and run `python pwsh.py` (Windows or Linux; add `--ghost` to open straight in Ghost).
+2. Type `help`, talk to it, or `Cobra switch to Ghost`.
 
-Builds 3.2.1 to 3.2.4 were not kept.
+Requires Python 3. Optional: `psutil`, `pyttsx3`, `Pillow`, Claude Code.
 
-## Coming from Jarvis-PowerShell
+## Phetarc-Cobra in short (from v0.0.1)
 
-The old version cannot update itself to this one.
-
-1. If the screen guard is on, run `watch guard off` in the **old** version first.
-2. Download Phetarc-Cobra and install it from scratch.
-3. Type `cobra` where you used to type `jarvis`.
-4. Data now lives in `phetarc_update/`, and `JARVIS_*` environment variables are now `PHETARC_*`.
-
----
+- PowerShell-style cmdlets and errors; plain-language requests (`find my games`, `scan this PC for corrupt files`).
+- File tools: `denux.hunter`, `extract.port`, `interact.port`, `extract.key`, `pluton.key`, `undersopic.key`.
+- `implement cobra`: self-update behind 9 safety gates, backup and rollback. `security` shows an integrity report.
+- `maintenance`: health check and 203 self-tests. `cobra hack yourself`: self-fuzzing.
+- Online features only when asked (Chrome mode, Wikipedia, news, voice, Claude Code bridge). Screen Watch (Windows only).
 
 ## What it can write or run
 
-Phetarc is read-only except for these things:
+Read-only except: `implement cobra` (updates `pwsh.py`, with backup), `cobra open` / `launch` (start a program you name), `extract.key` (a new report in Downloads), logs and settings in `phetarc_update/`, the Screen Watch launcher, and, in Ghost, **only after two confirmations**: `known_mods.json`, `/PS3/UPDATE/` and `ghost.html` on your USB.
 
-- `implement cobra` replaces `pwsh.py` with an update, after the safety checks and with a backup.
-- `cobra open <game>` and `launch <file>` start a program you name (no shell, no administrator rights).
-- `extract.key` saves a **new** report file in your Downloads folder.
-- It keeps a list of sentences it did not understand, plus logs and settings, in a `phetarc_update/` folder next to `pwsh.py`.
-- Screen Watch can install one launcher file in your Windows Startup folder (`watch guard on`, or *Install Guard* in the menu) and remove it again (`watch guard off`, or *Delete Guard*).
-- With the Claude Code bridge on, requests Phetarc cannot answer leave your PC (see above).
+## Layout
+
+```text
+start.bat           start menu (Windows): Install Guard, Delete Guard, Proceed to Cobra, Proceed on Ghost, Exit
+Read Me.txt         short manual
+All Process/
+  pwsh.py           the program that runs (built from src/)
+  src/              24 modules (Ghost: src/20_ghost.py)
+  build.py          rebuilds pwsh.py from src/
+  launcher.py       the start menu
+  test_ghost_v002.py
+LICENSE  NOTICE.txt  SECURITY.md
+```
 
 ## Disclaimer
 
-This software comes with **absolutely no warranty** (see the license). Screen Watch can close programs without asking you to save, so try `watch shield hide` first. Use it at your own risk and read the code before you run it.
-
-## About
-
-Phetarc is a learning project by **DreeMux**, written with the help of AI coding tools. Found a bug or have an idea? Please open an issue. If you like it, a ⭐ helps others find it.
-
-It is not affiliated with or endorsed by Microsoft (Windows PowerShell), Anthropic (Claude Code) or any game publisher. Early versions imitate the Windows PowerShell start-up banner, for look and feel only.
-
-## Found a bug?
-
-Please open an [issue](../../issues), or write to
-**DreeMux.dev@gmail.com**. Tell me which version you use, what you typed and what
-happened. Thank you!
+No warranty. CFW and HEN are third-party software, not part of this project; they may be restricted where you live and using them is your responsibility. Flashing can permanently damage a console. PlayStation and PS3 are trademarks of Sony Interactive Entertainment; this project is not affiliated with or endorsed by Sony, Microsoft, Anthropic or any CFW/HEN project. See `NOTICE.txt`.
 
 ## License
 
-Copyright (C) 2026 DreeMux
-
-This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either **version 3** of the License, or (at your option) any later version. See [`LICENSE`](LICENSE).
+Copyright (C) 2026 DreeMux. GNU General Public License v3.0 or later, see [`LICENSE`](LICENSE). Bugs: open an issue or write to DreeMux.dev@gmail.com (version, what you typed, what happened).

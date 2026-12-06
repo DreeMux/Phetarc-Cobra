@@ -1,95 +1,67 @@
-Phetarc-Cobra v0.0.1
+Phetarc-Cobra v0.0.2
+Copyright (C) 2026 DreeMux - GNU GPL v3 or later (see LICENSE)
 
-PHETARC POWERSHELL  -  versione modulare (v3.2.0 + Claude Code bridge)
-Autore: DreeMux
+START
+  Windows: double-click start.bat, choose "Proceed to Cobra" (or "Proceed on Ghost" to open straight in Ghost). Needs Python 3.
+  Any OS:  cd "All Process"  then  python pwsh.py            (python pwsh.py --ghost opens straight in Ghost)
+  Try Ghost without a PS3:  python pwsh.py --simulate
 
-APRIRE:   doppio click su  start.bat     (serve Python 3 installato)
+FOLDER
+  start.bat          start menu: 1 Install Guard, 2 Delete Guard, 3 Proceed to Cobra, 4 Proceed on Ghost, 5 Exit
+  Read Me.txt        this file
+  All Process/
+    pwsh.py          the program that runs (built from src/)
+    src/             24 modules - edit here
+    build.py         rebuilds pwsh.py from src/  (python build.py --check | --build | --pull)
+    launcher.py      the start menu
+    test_ghost_v002.py   unit tests (python test_ghost_v002.py)
+    phetarc_update/  logs and data (created when needed)
+    backup/          safety copies (created when needed)
 
-COM'E' FATTA LA CARTELLA
-  Phetarc\
-    start.bat        l'unico file da aprire
-    Read Me.txt      questo file
-    All Process\     dentro c'e' tutto il resto: non serve toccarlo
-        launcher.py     la schermata iniziale col menu (la lancia start.bat)
-        pwsh.py         il file che gira davvero (e che Phetarc controlla/aggiorna da solo)
-        src\            il codice diviso in 21 moduli: qui si lavora
-        build.py        la "colla" tra src\ e pwsh.py (la lancia il menu da sola)
-        phetarc_update\  log, battiti e dati di Phetarc (si ricrea da sola se manca)
-        backup\         copie di sicurezza (si crea da sola quando serve)
+EDITING
+  Change a file in src/, start Phetarc again (Proceed to Cobra): pwsh.py is rebuilt. A syntax error stops the start
+  and shows file and line.
 
-LA SCHERMATA INIZIALE (start.bat)
-  Sfondo nero, carattere del terminale. Phetarc ti saluta "scrivendo" lettera per lettera, come una macchina,
-  poi compare il menu:
-      1. Install Guard   mette la guardia sempre attiva: parte con Windows anche se Phetarc e' chiuso
-      2. Delete Guard    toglie la guardia
-      3. Proceed         allinea i moduli e apre Phetarc normale
-      4. Exit            esce
-  Si sceglie con le frecce su/giu' + INVIO, oppure premendo 1-4 (Esc = esci).
-  Premendo un tasto qualsiasi mentre scrive, l'animazione viene saltata.
-  Ogni volta che scegli Install Guard, Delete Guard o Proceed, il menu controlla prima che src\ e pwsh.py siano
-  allineati (vedi sotto). Se c'e' un errore di sintassi, Phetarc NON parte e ti dice file e riga.
+COBRA (normal mode)
+  Type PowerShell commands (dir, cd, cat...) or just talk: "find my games", "scan this PC for corrupt files".
+  help = command list.  maintenance = health check + 203 self-tests.  implement cobra = safe self-update (9 gates).
+  security = integrity report.  Screen Watch (Windows) and the Claude Code bridge: see help.
 
-COME MODIFICARE IL CODICE
-  1) modifica un file in All Process\src\   (es. 14_news.py per le notizie, 20_voice.py per la voce)
-  2) doppio click su start.bat e scegli Proceed  -> pwsh.py viene ricostruito da solo.
-     Se c'e' un errore di sintassi ti dice file e riga, e NON si avvia niente di rotto.
+GHOST + HEN check + button check + HFW stages (v0.0.2)
+  Cobra switch to Ghost      opens Ghost (quick self-check first)
+  Ghost switch to Cobra      back to Cobra (also: exit ghost)
+  In Cobra mode, "ghost ..." commands do not exist.
 
-SE PHETARC SI AGGIORNA DA SOLO ("implement cobra", aggiornamento dati, ecc.):
-  al prossimo avvio le modifiche vengono copiate dentro src\ (backup in backup\).
-  Se cambi src\ E Phetarc cambia pwsh.py nello stesso momento, non si tocca niente e ti
-  dice come scegliere (da una finestra di terminale dentro All Process\):
-      python build.py --build   (tieni src\)       python build.py --pull   (tieni pwsh.py)
-  Utile:  python build.py --check   dice se e' tutto allineato
+  ghost get -ip PS3          finds Sony devices on your /24 (ping sweep + ARP + Sony OUI)
+  ghost get -AFW PS3         firmware / WebKit (GET only), CECH model, NOR/NAND, CFW or HEN
+  ghost control -usb         read-only check of /PS3/UPDATE/PS3UPDAT.PUP (alias: ghost check -usb)
+  ghost control -usb -hen    HEN: checks PS3HEN.BIN on the USB by MD5, picks the build for your firmware
+  ghost inject trigger       guided flow: USB -> verify -> temporary server on 8080 -> report -> confirm twice
+  ghost check -usb0 hfw      read-only: right HFW on the USB? (header, firmware 4.90/4.91/4.93, hashes)
+  ghost inject hfw           stage 1: verify the HFW, then the install steps
+  ghost inject patch         stage 2: PS3 firmware check, redirect to the patch page (CFW)
+  ghost check -usb0 cfw      read-only: right CFW on the USB?
+  ghost inject cfw           stage 3: verify the CFW, then the install steps
+  ghost ps3-exploit tutorial cfw   only the steps to do on the PS3 to install the CFW
+  ghost ps3-exploit tutorial hfw   same, for the HFW
+  ghost check                Ghost self-check (simulation)
+  ghost help                 command list
 
-SE WINDOWS DICE "EDITORE SCONOSCIUTO" (SmartScreen):
-  e' l'avviso per i file scaricati, non dipende dal testo. Prima di estrarre: tasto destro sullo zip
-  -> Proprieta' -> spunta "Sblocca" -> OK. Oppure in PowerShell:
-  Get-ChildItem -Recurse "C:\percorso\Phetarc" | Unblock-File
+  The PUP is checked: SCEUF header, plausible size, SHA-256 and MD5. Both hashes are looked up in
+  known_mods.json (next to pwsh.py). Ghost ships the names Evilnat, Rebug, Habib, Ferrox (CFW, no versions or
+  hashes: fill them yourself from the OFFICIAL release pages) and the 16 PS3HEN 3.6.0 builds (MD5 of PS3HEN.BIN, per
+  firmware 4.80-4.93 + 2 DEX). A PUP is identified only when sha256 AND md5 are filled; PS3HEN.BIN is identified by
+  MD5 only (shown as such). Unknown files need "Are you sure? [y/n]". An existing known_mods.json is never overwritten.
+  Ghost never creates, patches or modifies a PUP and contains no exploit code or Sony files.
 
-NOTE:
-  - Le cartelle phetarc_update\, phetarc_exports\ e ext\ stanno accanto a pwsh.py, cioe' dentro All Process\.
-    Se le avevi con la vecchia versione, copiale in All Process\.
-  - I vecchi START.bat, INSTALLA_GUARDIA.bat e RIMUOVI_GUARDIA.bat non esistono piu': ora e' tutto nel menu di start.bat.
-  - Se avevi gia' installato la guardia con la vecchia cartella, scegli prima Delete Guard e poi Install Guard
-    da questa cartella, cosi' la guardia punta ai file nuovi.
+  Writes (known_mods.json, /PS3/UPDATE/, ghost.html) ask "[y/n]" and then "Are you sure? [y/n]".
+  The log stays on this PC: phetarc_update/ghost.log.
 
-SCREEN WATCH (nuovo):  "watch" - avvisa se qualcuno guarda lo schermo (RDP/VNC/TeamViewer/Zoom...). Vedi: help watch
+  FLASHER_REDIRECT_URL (top of src/20_ghost.py) is empty by default. Set it to the PS3Xploit Flash Writer page that
+  YOU host: http://<PC_IP>[:port]/path (not localhost, not https, not port 8080). Ghost never copies or changes
+  PS3Xploit code, after the two "y" tells you which button is right (NOR or NAND), and asks which one you pressed to compare
+  it with the model (red STOP on a mismatch). Ghost NEVER presses NOR, NAND or Patch - only you can, with your own consent. BACK UP THE ORIGINAL FLASH FIRST: a wrong NOR/NAND or firmware can brick the console.
 
-GUARDIA SEMPRE ATTIVA (anche a Phetarc chiuso):  dal menu "Install Guard" (una volta sola), oppure da Phetarc: "watch guard on".
-  Mette un file in Esegui all'avvio (Startup) che lancia in background, senza finestra, lo stesso controllo.
-  Se Phetarc e' aperto avvisa Phetarc (e si mette in pausa), la guardia sta zitta: mai due finestre.
-  Per toglierla: menu "Delete Guard", oppure da Phetarc "watch guard off".
-  Gestione da Phetarc:  watch guard | on | off (toglie tutto) | start | stop.
-  Il file: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\PhetarcScreenWatch.vbs
-  Limite di Windows: i programmi in Esecuzione automatica partono qualche secondo dopo il desktop, non prima.
-
-SCUDO FIREFOX (nuovo):  finche' qualcuno guarda lo schermo, le finestre di Firefox vengono NASCOSTE subito (ogni 0,3 s) e
-  tornano da sole quando lo spettatore se ne va, o quando Phetarc / la guardia si chiudono.  Funziona anche con la guardia.
-  watch shield                    stato (attivo di default)
-  watch shield hide | minimize | close | off     cosa fare (hide = nascondi, minimize = riduci a icona, close = chiudi con garbo)
-  watch shield show               rimette subito a posto le finestre nascoste (anche se la guardia e' morta)
-  watch shield add / del <programma.exe>         altri programmi da proteggere (es. chrome.exe)
-  Velocita': il controllo usa le API di Windows (circa 2 ms) e gira 4 volte al secondo ("watch interval 0.2" = ancora piu' veloce);
-  appena vede uno spettatore sveglia subito lo scudo, che poi ricontrolla le finestre ogni 0,05 s. Una finestra aperta mentre
-  si guarda resta visibile al massimo ~0,05 s.  "watch" dice se sta usando il metodo veloce o quello lento (comandi).  Nulla viene terminato a forza.
-
-FIREFOX CHIUSO SUBITO (nuovo):  appena la guardia vede un accesso (RDP, VNC, TeamViewer, Zoom, condivisione schermo...)
-  Firefox viene TERMINATO all'istante, senza chiedere nulla, e se si riapre viene richiuso ogni 0,05 s finche' lo spettatore c'e'.
-  watch shield kill (default) | hide | minimize | close | off      kill = chiude il programma; hide = lo nasconde soltanto.
-  Le schede non salvate le recupera il ripristino sessione di Firefox, non Phetarc.
-
-AVVIO DI PHETARC:  il mondo in ASCII gira, poi rimpicciolisce; sotto il titolo P.H.E.T.A.R.C. c'e' una piccola barra di caricamento
-  che si riempie fino al 100% durante l'animazione.
-
-CLAUDE CODE BRIDGE:  quando chiami Phetarc e la richiesta non e' una delle sue risposte locali,
-  viene passata in background alla CLI di Claude Code installata (finestra nascosta) e la risposta viene incollata
-  qui con il nome PHETARC. Usa solo il modello con cui e' configurato Claude Code; nessun altro modello o provider.
-  Gli strumenti sono disattivati: risposta di testo, niente file letti/modificati/eseguiti.
-  Comandi:  claude <domanda>  |  claude status  |  claude on  |  claude off  |  claude model <nome>  |  claude /login
-  claude /login  apre il login di Claude Code in questa stessa finestra (si apre il browser). Finito il login, esci da Claude Code
-  con /exit (o Ctrl+C) e torni in Phetarc.
-  "cobra <domanda>" lo fa da solo se le regole locali non sanno rispondere.
-  IMPLEMENT e HACK non passano mai dal bridge: mantengono le loro funzioni.
-  La voce resta spenta all'avvio: per sentire le risposte dire  voice on.
-  Variabili facoltative:  PHETARC_CLAUDE_MODEL  (fissa il modello),  PHETARC_CLAUDE_TIMEOUT  (secondi, default 180),
-  PHETARC_CLAUDE_BIN  (percorso della CLI),  PHETARC_CLAUDE_ARGS  (argomenti extra).
+WARNING
+  No warranty. Flashing can permanently damage a console. CFW and HEN are third-party software, may be restricted in
+  some countries, and their use is your responsibility. See NOTICE.txt.

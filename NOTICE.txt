@@ -1,0 +1,27 @@
+Phetarc-Cobra v0.0.2
+
+Copyright (C) 2026 DreeMux
+
+License: GNU General Public License, version 3 or (at your option) any later version
+(SPDX: GPL-3.0-or-later). The full text is in the file LICENSE.
+
+This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are
+welcome to redistribute it under the conditions of the license.
+
+TRADEMARKS
+PlayStation, PS3 and the related names and logos are trademarks or registered trademarks
+of Sony Interactive Entertainment Inc. Windows and PowerShell are trademarks of Microsoft
+Corporation. This project is not affiliated with, authorized or endorsed by Sony, Microsoft,
+Anthropic or any other company. It contains no Sony proprietary files.
+
+FLASH MEMORY RISK
+Writing to a console's flash memory (NOR/NAND) can permanently damage it ("brick" it).
+A wrong NOR/NAND choice, a wrong or corrupt firmware file, or a power loss during the
+process can make the console unusable. Back up the original flash before you do anything
+and never interrupt the process. Ghost only checks and reports; any change to a console
+is made by you, with your own consent, and at your own risk.
+
+THIRD-PARTY SOFTWARE
+Custom firmware (CFW) and HEN are third-party software. They are not part of this project,
+are not distributed with it, and may be restricted or illegal in some countries or under
+some terms of service. Whether and how to use them is your own responsibility.
